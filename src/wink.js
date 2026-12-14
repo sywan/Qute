@@ -1,6 +1,7 @@
 import { canvasToBlob, imageDataToCanvas, loadImage, toImageData } from './engines/canvas';
 import { applyBeautyROI } from './engines/imageOps';
 import { detectFaces } from './engines/onnx';
+import { applyWinkRetouch } from './winkRetouch';
 import { applyWinkTone, contentAwareShrink } from './winkCore';
 export { defaultWink, winkPresets } from './winkCore';
 
@@ -12,12 +13,15 @@ export async function runWink({ photoURL, settings, signal, onStep = () => {}, o
   let image = toImageData(photo, squeeze ? 720 : 2400);
   check();
   let skinSkipped = false;
-  if (settings.skin > 0) {
+  if (['skin', 'wrinkles', 'eyeLines', 'forehead', 'spots'].some((key) => (settings[key] || 0) > 0)) {
     onStep('winkPortraitStep');
     try {
-      const faces = await detectFaces(image);
+      const faces = (await detectFaces(image)).filter((face) => face.w >= 30 && face.h >= 30);
       check();
-      if (faces.length) image = applyBeautyROI(image, faces, { smooth: Math.min(0.35, settings.skin), brighten: Math.min(0.18, settings.skin * 0.4), lips: 0 });
+      if (faces.length) {
+        image = applyWinkRetouch(image, faces, settings);
+        if (settings.skin > 0) image = applyBeautyROI(image, faces, { smooth: Math.min(0.35, settings.skin), brighten: Math.min(0.18, settings.skin * 0.4), lips: 0 });
+      }
       else skinSkipped = true;
     } catch (error) { skinSkipped = true; console.warn('Qute Wink: portrait retouch skipped', error); }
   }

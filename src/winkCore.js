@@ -1,12 +1,12 @@
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
 export const winkPresets = {
-  natural: { category: 'portrait', exposure: 0.08, contrast: 0.02, warmth: 0.02, vibrance: 0.06, skin: 0.16 },
-  cream: { category: 'portrait', exposure: 0.15, contrast: -0.04, warmth: 0.07, vibrance: -0.02, skin: 0.25 },
-  lively: { category: 'portrait', exposure: 0.09, contrast: 0.06, warmth: 0.03, vibrance: 0.14, skin: 0.12 },
-  daylight: { category: 'scenery', exposure: 0.09, contrast: 0.07, warmth: 0.01, vibrance: 0.18, skin: 0 },
-  sunset: { category: 'scenery', exposure: 0.04, contrast: 0.06, warmth: 0.2, vibrance: 0.13, skin: 0 },
-  bluehour: { category: 'scenery', exposure: -0.06, contrast: 0.09, warmth: -0.17, vibrance: 0.11, skin: 0 }
+  natural: { category: 'portrait', exposure: 0.08, contrast: 0.02, warmth: 0.02, vibrance: 0.06, skin: 0.16, wrinkles: 0.2, eyeLines: 0.1, forehead: 0.1, spots: 0.1 },
+  cream: { category: 'portrait', exposure: 0.15, contrast: -0.04, warmth: 0.07, vibrance: -0.02, skin: 0.25, wrinkles: 0.28, eyeLines: 0.16, forehead: 0.16, spots: 0.2 },
+  lively: { category: 'portrait', exposure: 0.09, contrast: 0.06, warmth: 0.03, vibrance: 0.14, skin: 0.12, wrinkles: 0.14, eyeLines: 0.08, forehead: 0.08, spots: 0.1 },
+  daylight: { category: 'scenery', exposure: 0.09, contrast: 0.07, warmth: 0.01, vibrance: 0.18, skin: 0, wrinkles: 0, eyeLines: 0, forehead: 0, spots: 0 },
+  sunset: { category: 'scenery', exposure: 0.04, contrast: 0.06, warmth: 0.2, vibrance: 0.13, skin: 0, wrinkles: 0, eyeLines: 0, forehead: 0, spots: 0 },
+  bluehour: { category: 'scenery', exposure: -0.06, contrast: 0.09, warmth: -0.17, vibrance: 0.11, skin: 0, wrinkles: 0, eyeLines: 0, forehead: 0, spots: 0 }
 };
 
 export const defaultWink = { ...winkPresets.natural, preset: 'natural', squeeze: 1, subject: null };

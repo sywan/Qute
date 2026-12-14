@@ -3,7 +3,11 @@ import { winkPresets } from './winkCore';
 
 const controls = [
   ['exposure', -0.4, 0.4], ['contrast', -0.25, 0.25],
-  ['warmth', -0.25, 0.25], ['vibrance', -0.25, 0.35], ['skin', 0, 0.35]
+  ['warmth', -0.25, 0.25], ['vibrance', -0.25, 0.35]
+];
+const portraitControls = [
+  ['skin', 0, 0.35], ['wrinkles', 0, 1], ['eyeLines', 0, 1],
+  ['forehead', 0, 1], ['spots', 0, 1]
 ];
 
 export default function WinkPanel({ t, photo, settings, setSettings, busy, result, generate, workspace, progressView }) {
@@ -46,6 +50,10 @@ export default function WinkPanel({ t, photo, settings, setSettings, busy, resul
       <section className="wink-card" aria-labelledby="wink-tune-title">
         <div className="wink-card-head"><span className="wink-card-icon" aria-hidden="true">◐</span><div><h3 id="wink-tune-title">{t('winkTune')}</h3><p>{t('winkTuneHelp')}</p></div></div>
         <div className="wink-sliders">{controls.map(([key, min, max]) => <label key={key} className="wink-slider"><span>{t('winkControl_' + key)} <strong>{Math.round(settings[key] * 100)}%</strong></span><input type="range" min={min} max={max} step="0.01" value={settings[key]} disabled={busy} onChange={(event) => set(key, Number(event.target.value))} /></label>)}</div>
+      </section>
+      <section className="wink-card wink-retouch-card" aria-labelledby="wink-retouch-title">
+        <div className="wink-card-head"><span className="wink-card-icon" aria-hidden="true">♡</span><div><h3 id="wink-retouch-title">{t('winkRetouchTitle')}</h3><p>{t('winkRetouchIntro')}</p></div></div>
+        <div className="wink-sliders">{portraitControls.map(([key, min, max]) => <label key={key} className="wink-slider"><span>{t('winkControl_' + key)} <strong>{Math.round((settings[key] || 0) * 100)}%</strong></span><input type="range" min={min} max={max} step="0.01" value={settings[key] || 0} disabled={busy} onChange={(event) => set(key, Number(event.target.value))} /></label>)}</div>
         <p className="wink-small-note">{t('winkSkinNote')}</p>
       </section>
       <section className="wink-card" aria-labelledby="wink-squeeze-title">
