@@ -1,0 +1,39 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { applyWinkTone, contentAwareShrink, defaultWink, winkPresets } from '../src/winkCore.js';
+
+test('Wink presets cover portraits and scenery without lip paint', () => {
+  assert.equal(Object.keys(winkPresets).length, 6);
+  assert.ok(Object.values(winkPresets).some((preset) => preset.category === 'portrait'));
+  assert.ok(Object.values(winkPresets).some((preset) => preset.category === 'scenery'));
+  assert.equal(defaultWink.subject, null);
+  assert.ok(!('lips' in defaultWink));
+});
+
+test('Wink tone is restrained and preserves transparency', () => {
+  const image = { width: 1, height: 1, data: new Uint8ClampedArray([100, 110, 120, 73]) };
+  const output = applyWinkTone(image, winkPresets.natural);
+  assert.equal(output.data[3], 73);
+  assert.ok(output.data[0] > 100 && output.data[0] < 125);
+  assert.deepEqual([...image.data], [100, 110, 120, 73]);
+});
+
+test('smart squeeze keeps a protected subject and reduces only width', async () => {
+  const width = 12, height = 8;
+  const data = new Uint8ClampedArray(width * height * 4);
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+    const p = (y * width + x) * 4;
+    data[p] = x >= 5 && x <= 6 && y >= 3 && y <= 4 ? 220 : 30;
+    data[p + 1] = data[p + 2] = data[p]; data[p + 3] = 255;
+  }
+  const original = globalThis.requestAnimationFrame;
+  globalThis.requestAnimationFrame = (callback) => setTimeout(callback, 0);
+  try {
+    const output = await contentAwareShrink({ width, height, data }, 0.8, { x: 0.5, y: 0.5, radius: 0.24 });
+    assert.equal(output.width, 10);
+    assert.equal(output.height, height);
+    let protectedPixels = 0;
+    for (let i = 0; i < output.data.length; i += 4) if (output.data[i] === 220) protectedPixels++;
+    assert.equal(protectedPixels, 4);
+  } finally { globalThis.requestAnimationFrame = original; }
+});

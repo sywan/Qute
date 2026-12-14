@@ -7,6 +7,13 @@ import { messages } from '../src/i18n.js';
 const t = (k) => messages.en[k];
 const text = (settings, opts) => describePipeline(settings, opts).map((s) => formatStep(s, t, (id) => t('engine_' + id)));
 
+test('legacy Beauty goal leaves experimental lip controls off', () => {
+  const s = settingsForGoal('beauty');
+  assert.equal(s.beauty.lips, 0);
+  assert.equal(s.beauty.fuller, 0);
+  assert.ok(s.beauty.smooth > 0);
+});
+
 test('custom goal starts with everything off', () => {
   const s = settingsForGoal('custom', { hasReference: true });
   assert.equal(s.engine, 'photo');

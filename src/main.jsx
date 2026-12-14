@@ -7,6 +7,8 @@ import { fetchServerEngines, normalizeServerURL } from './engines/server';
 import { classifyError, slowAfter } from './engines/errors';
 import { describePipeline } from './engines/summary';
 import StylePanel from './StylePanel';
+import WinkPanel from './WinkPanel';
+import { defaultWink, runWink } from './wink';
 import { ACCEPT, normalizeImageFile } from './imageDecode';
 import { artworkImage, artworkThumb, artworks } from './artworks';
 import { cameraFilter, cameraPresets, defaultCameraSettings, renderCameraFrame } from './cameraEffects';
@@ -27,6 +29,8 @@ function App() {
   const [reference, setReference] = useState(null);
   const [styleId, setStyleId] = useState('none');
   const [goal, setGoal] = useState('cute');
+  const [mode, setMode] = useState('style');
+  const [winkSettings, setWinkSettings] = useState(defaultWink);
   const [serverURL, setServerURLState] = useState(() => { try { return localStorage.getItem('qute-server-url') || ''; } catch { return ''; } });
   const [serverEngines, setServerEngines] = useState([]);
   const [serverState, setServerState] = useState('idle');
@@ -56,7 +60,7 @@ function App() {
 
   useEffect(() => {
     document.documentElement.lang = language === 'zh-TW' ? 'zh-Hant' : 'en';
-    document.title = language === 'zh-TW' ? 'Qute · 在你的裝置上為照片換畫風' : 'Qute · Restyle photos on your device';
+    document.title = language === 'zh-TW' ? 'Qute · 畫風轉換與俏俏修' : 'Qute · Photo styles and natural edits';
     localStorage.setItem('qute-language', language);
   }, [language]);
   useEffect(() => {
@@ -98,6 +102,7 @@ function App() {
     if (kind === 'photo') {
       replaceURL(photoRef, url);
       setPhoto({ url, name });
+      setWinkSettings((current) => ({ ...current, subject: null }));
       clearResult();
       setStatusKey(normalized.converted ? 'convertedReady' : 'ready');
       stopCamera();
@@ -184,6 +189,36 @@ function App() {
   useEffect(() => { if (normalizeServerURL(serverURL)) connectServer(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const generate = async () => {
     if (!photo) return setStatusKey('missingPhoto');
+    if (mode === 'wink') {
+      if (winkSettings.squeeze < 1 && !winkSettings.subject) return setStatusKey('winkPickFirst');
+      const controller = new AbortController();
+      const run = { id: runRef.current.id + 1, controller };
+      runRef.current = run;
+      const startedAt = Date.now();
+      const steps = ['winkReading', ...(winkSettings.skin > 0 ? ['winkPortraitStep'] : []), 'winkToneStep', ...(winkSettings.squeeze < 1 ? ['winkSqueezeStep'] : []), 'winkExportStep'];
+      setRunError(null); setPhase('generating'); setStatusKey(''); setNow(startedAt);
+      setProgress({ key: steps[0], index: 0, total: steps.length, steps, startedAt, stepAt: startedAt, engineKind: 'browser' });
+      try {
+        const output = await runWink({ photoURL: photo.url, settings: winkSettings, signal: controller.signal,
+          onStep: (key) => { if (runRef.current === run) setProgress((current) => ({ ...current, key, index: steps.indexOf(key), stepAt: Date.now() })); },
+          onProgress: (fraction) => { if (runRef.current === run) setProgress((current) => ({ ...current, fraction })); }
+        });
+        if (runRef.current !== run) return;
+        const url = URL.createObjectURL(output.blob);
+        replaceURL(resultRef, url);
+        setResult({ url, blob: output.blob });
+        setResultMeta({ engine: 'wink', width: output.width, height: output.height });
+        setLastRunMs(Date.now() - startedAt);
+        setStatusKey(output.skinSkipped ? 'doneWinkNoFace' : 'doneWink');
+      } catch (error) {
+        if (runRef.current !== run) return;
+        if (error.name === 'AbortError') setStatusKey('cancelled');
+        else { console.error('Qute Wink failed', error); setRunError({ ...classifyError(error, { engineKind: 'browser', step: 'winkToneStep' }), step: '' }); }
+      } finally {
+        if (runRef.current === run) { setPhase('idle'); setProgress(null); runRef.current = { ...run, controller: null }; }
+      }
+      return;
+    }
     const selected = styles.find((item) => item.id === styleId);
     const referenceURL = styleId === 'custom' ? reference?.url : selected?.image || null;
     if (styleId === 'custom' && !referenceURL) return setStatusKey('missingStyle');
@@ -255,7 +290,7 @@ function App() {
     if (!result) return setStatusKey('noResult');
     const anchor = document.createElement('a');
     anchor.href = result.url;
-    anchor.download = 'qute-' + goal + '-' + Date.now() + (result.blob.type === 'image/jpeg' ? '.jpg' : '.png');
+    anchor.download = 'qute-' + (mode === 'wink' ? 'wink' : goal) + '-' + Date.now() + (result.blob.type === 'image/jpeg' ? '.jpg' : '.png');
     document.body.appendChild(anchor);
     anchor.click();
     anchor.remove();
@@ -263,22 +298,24 @@ function App() {
   };
   const share = async () => {
     if (!result) return setStatusKey('noResult');
-    const file = new File([result.blob], 'qute-' + goal + (result.blob.type === 'image/jpeg' ? '.jpg' : '.png'), { type: result.blob.type || 'image/png' });
+    const file = new File([result.blob], 'qute-' + (mode === 'wink' ? 'wink' : goal) + (result.blob.type === 'image/jpeg' ? '.jpg' : '.png'), { type: result.blob.type || 'image/png' });
     if (!navigator.canShare?.({ files: [file] }) || !navigator.share) return setStatusKey('shareUnavailable');
     try { await navigator.share({ files: [file], title: 'Qute' }); }
     catch (error) { if (error.name !== 'AbortError') setStatusKey('shareFailed'); }
   };
 
   const busy = phase !== 'idle';
+  const serverMode = mode === 'style' && engineById(settings.engine)?.kind === 'server';
+  const chooseMode = (next) => { if (busy || mode === next) return; if (cameraOpen) stopCamera(); setMode(next); clearResult(); setStatusKey(''); setRunError(null); };
   const secs = (ms) => (ms / 1000).toFixed(ms < 10000 ? 1 : 0);
   const statusText = statusKey ? t(statusKey).replace('{format}', (formatHint || '?').toUpperCase()) : '';
   const isDone = statusKey.startsWith('done');
   const progressView = <div className="run-box">
     {progress ? <div className="run-progress" role="status" aria-live="polite">
       <div className="run-head"><strong>{t('progressTitle')}</strong><span>{t('stepOf').replace('{i}', Math.min(progress.index + 1, progress.total)).replace('{n}', progress.total)} · {t('elapsedSec').replace('{s}', secs(now - progress.startedAt))}</span></div>
-      <div className="run-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(100 * progress.index / progress.total)}>
-        <div className="run-bar-done" style={{ width: (100 * progress.index / progress.total) + '%' }} />
-        <div className="run-bar-current" style={{ left: (100 * progress.index / progress.total) + '%', width: (100 / progress.total) + '%' }} />
+      <div className="run-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(100 * (progress.index + (progress.fraction || 0)) / progress.total)}>
+        <div className="run-bar-done" style={{ width: (100 * (progress.index + (progress.fraction || 0)) / progress.total) + '%' }} />
+        <div className="run-bar-current" style={{ left: (100 * (progress.index + (progress.fraction || 0)) / progress.total) + '%', width: (100 * (1 - (progress.fraction || 0)) / progress.total) + '%' }} />
       </div>
       <ol className="run-steps">{progress.steps.map((key, i) => <li key={key} className={i < progress.index ? 'done' : i === progress.index ? 'current' : ''}><span aria-hidden="true">{i < progress.index ? '✓' : i === progress.index ? '●' : '○'}</span>{t(key).replace(/…$/, '')}</li>)}</ol>
       {now - progress.stepAt > slowAfter(progress.key, progress.engineKind) && <p className="run-slow">⏳ {t('slowStep')} {t(progress.key === 'stylizing' ? 'slowStylizing' : progress.key === 'serverWorking' ? 'slowServer' : 'slowGeneric')}</p>}
@@ -288,16 +325,31 @@ function App() {
         <strong>⚠ {t('runFailedTitle')}</strong>
         <p>{t(runError.key)}{runError.step ? ' ' + t('failedAtStep').replace('{step}', t(runError.step).replace(/…$/, '')) : ''}</p>
         {runError.hint && <p className="run-hint">{t(runError.hint)}</p>}
-        {runError.detail && <details><summary>{t('technicalDetails')}</summary><code>{runError.detail} · v{APP_VERSION} · {settings.engine} · {settings.maxSide}px → {settings.outputSize || settings.maxSide}px</code></details>}
+        {runError.detail && <details><summary>{t('technicalDetails')}</summary><code>{runError.detail} · v{APP_VERSION} · {mode === 'wink' ? 'wink' : settings.engine}</code></details>}
         <button type="button" className="button button-light" onClick={generate} disabled={!photo}>{t('tryAgain')} ↻</button>
       </div>
-      : <p className={'status' + (isDone ? (statusKey === 'done' || statusKey === 'doneServer' ? ' status-ok' : ' status-warn') : statusKey === 'cancelled' ? '' : statusKey ? ' status-note' : '')} role="status" aria-live="polite">{statusText}{isDone && lastRunMs ? ' ' + t('doneIn').replace('{s}', secs(lastRunMs)) : ''}{!statusKey && !photo ? t('missingPhoto') : ''}</p>}
+      : <p className={'status' + (isDone ? (['done', 'doneServer', 'doneWink'].includes(statusKey) ? ' status-ok' : ' status-warn') : statusKey === 'cancelled' ? '' : statusKey ? ' status-note' : '')} role="status" aria-live="polite">{statusText}{isDone && lastRunMs ? ' ' + t('doneIn').replace('{s}', secs(lastRunMs)) : ''}{!statusKey && !photo ? t('missingPhoto') : ''}</p>}
   </div>;
+  const workspace = <div className="workspace" onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); acceptFile(event.dataTransfer.files?.[0], 'photo'); }}>
+            <div className="workspace-bar"><span>{t('yourPhoto')}</span><span className="muted">{photo?.name || t('noPhoto')}</span></div>
+            {cameraOpen ? <div className="camera-state">
+              <div className="camera-frame"><video ref={video} autoPlay playsInline muted aria-label={t('cameraPreview')} style={{ filter: cameraFilter(cameraSettings), transform: cameraSettings.mirror ? 'scaleX(-1)' : 'none' }} /><button type="button" className={'camera-mirror' + (cameraSettings.mirror ? ' active' : '')} aria-pressed={cameraSettings.mirror} onClick={() => setCameraSettings((current) => ({ ...current, mirror: !current.mirror }))}>⇄ {t('mirror')}</button></div>
+              <div className="camera-editor"><div className="camera-editor-heading"><strong>{t('cameraAdjustments')}</strong><button type="button" onClick={() => { setCameraSettings(defaultCameraSettings); setCameraPreset('natural'); }}>{t('cameraReset')}</button></div>
+                <div className="camera-presets" role="group" aria-label={t('cameraPresets')}>{Object.keys(cameraPresets).map((id) => <button type="button" key={id} className={cameraPreset === id ? 'active' : ''} aria-pressed={cameraPreset === id} onClick={() => chooseCameraPreset(id)}>{t('preset' + id[0].toUpperCase() + id.slice(1))}</button>)}</div>
+                <div className="camera-sliders">{[['brightness', 60, 150], ['contrast', 60, 150], ['saturation', 0, 180]].map(([key, min, max]) => <label key={key}><span>{t(key)} <strong>{cameraSettings[key]}%</strong></span><input type="range" min={min} max={max} step="1" value={cameraSettings[key]} onChange={(event) => setCameraAdjustment(key, Number(event.target.value))} /></label>)}</div>
+                <p>{t('cameraAdjustmentsHelp')}</p>
+              </div>
+              <div className="camera-actions"><button className="button button-light" onClick={stopCamera}>{t('cancel')}</button><button className="button button-primary" onClick={snap}>{t('snap')} ◎</button></div>
+            </div>
+              : photo ? <div className="preview-state"><div className="preview-panels"><figure><figcaption>{t('original')}</figcaption><img src={photo.url} alt={t('original')} /></figure><figure><figcaption>{t('result')}{resultMeta && <span className="result-meta"> · {resultMeta.engine === 'wink' ? t('winkName') : engineLabel(t, resultMeta.engine, language)}{resultMeta.faces ? ' · ' + t('facesFound').replace('{n}', resultMeta.faces) : ''}{resultMeta.width ? ' · ' + resultMeta.width + '×' + resultMeta.height : ''}{resultMeta.limited ? ' (' + t('resLimited') + ')' : ''}</span>}</figcaption>{progress ? <div className="result-placeholder result-working"><span className="spinner" aria-hidden="true" />{t(progress.key)}</div> : result ? <img src={result.url} alt={t('result')} /> : <div className="result-placeholder">✦</div>}</figure></div><div className="preview-actions"><button className="button button-light" onClick={() => fileInput.current?.click()} disabled={busy}>{t('changePhoto')}</button><button className="button button-light" onClick={openCamera} disabled={busy || cameraRequesting}>{t('retakePhoto')} ◎</button><button className="button button-primary" onClick={download} disabled={!result || busy}>{t('download')} ↓</button><button className="button button-light" onClick={share} disabled={!result || busy}>{t('share')} ↗</button></div></div>
+              : <div className="empty-state"><div className="upload-icon">↥</div><h3>{t('uploadTitle')}</h3><p>{t('uploadHelp')}</p><div className="upload-actions"><button className="button button-primary" onClick={() => fileInput.current?.click()}>{t('choosePhoto')} ↗</button><button className="button button-light" onClick={openCamera} disabled={cameraRequesting}>{t('openCamera')} ◎</button></div><p className="drop-hint">{t('dropHint')}</p></div>}
+            <input ref={fileInput} type="file" accept={ACCEPT} hidden onChange={(event) => { acceptFile(event.target.files?.[0], 'photo'); event.target.value = ''; }} />
+          </div>;
   return <>
     <header className="topbar">
       <div className="brand-wrap"><a className="brand" href="./"><span className="brand-mark">Q</span><span>qute<span className="brand-dot">.</span></span></a><a className="version-badge" href="https://github.com/sywan/Qute/commits/main" target="_blank" rel="noreferrer" title={t('versionTitle')}>v{APP_VERSION}</a></div>
       <div className="header-right">
-        <span className="top-note"><span className="privacy-dot" />{t('privacy')}</span>
+        <span className="top-note"><span className="privacy-dot" />{t(serverMode ? 'privacyServer' : 'privacy')}</span>
         <div className="language-switch" role="group" aria-label="Language">
           <button type="button" className={language === 'zh-TW' ? 'active' : ''} onClick={() => setLanguage('zh-TW')} aria-pressed={language === 'zh-TW'}>繁中</button>
           <button type="button" className={language === 'en' ? 'active' : ''} onClick={() => setLanguage('en')} aria-pressed={language === 'en'}>EN</button>
@@ -317,27 +369,15 @@ function App() {
         </div>
       </section>
       <section className="studio" aria-labelledby="studio-title">
-        <div className="section-heading"><span className="step-badge">01</span><div><p className="eyebrow">THE STUDIO</p><h2 id="studio-title">{t('studio')}</h2></div></div>
-          <StylePanel {...{ t, language, busy, goal, chooseGoal, settings, updateSettings, styles, styleId, chooseReference, reference, referenceInput, referenceDragging, setReferenceDragging, acceptFile, serverURL, setServerURL, connectServer, serverEngines, serverState, generate, photo, result, progressView }} workspace={
-          <div className="workspace" onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); acceptFile(event.dataTransfer.files?.[0], 'photo'); }}>
-            <div className="workspace-bar"><span>{t('yourPhoto')}</span><span className="muted">{photo?.name || t('noPhoto')}</span></div>
-            {cameraOpen ? <div className="camera-state">
-              <div className="camera-frame"><video ref={video} autoPlay playsInline muted aria-label={t('cameraPreview')} style={{ filter: cameraFilter(cameraSettings), transform: cameraSettings.mirror ? 'scaleX(-1)' : 'none' }} /><button type="button" className={'camera-mirror' + (cameraSettings.mirror ? ' active' : '')} aria-pressed={cameraSettings.mirror} onClick={() => setCameraSettings((current) => ({ ...current, mirror: !current.mirror }))}>⇄ {t('mirror')}</button></div>
-              <div className="camera-editor"><div className="camera-editor-heading"><strong>{t('cameraAdjustments')}</strong><button type="button" onClick={() => { setCameraSettings(defaultCameraSettings); setCameraPreset('natural'); }}>{t('cameraReset')}</button></div>
-                <div className="camera-presets" role="group" aria-label={t('cameraPresets')}>{Object.keys(cameraPresets).map((id) => <button type="button" key={id} className={cameraPreset === id ? 'active' : ''} aria-pressed={cameraPreset === id} onClick={() => chooseCameraPreset(id)}>{t('preset' + id[0].toUpperCase() + id.slice(1))}</button>)}</div>
-                <div className="camera-sliders">{[['brightness', 60, 150], ['contrast', 60, 150], ['saturation', 0, 180]].map(([key, min, max]) => <label key={key}><span>{t(key)} <strong>{cameraSettings[key]}%</strong></span><input type="range" min={min} max={max} step="1" value={cameraSettings[key]} onChange={(event) => setCameraAdjustment(key, Number(event.target.value))} /></label>)}</div>
-                <p>{t('cameraAdjustmentsHelp')}</p>
-              </div>
-              <div className="camera-actions"><button className="button button-light" onClick={stopCamera}>{t('cancel')}</button><button className="button button-primary" onClick={snap}>{t('snap')} ◎</button></div>
-            </div>
-              : photo ? <div className="preview-state"><div className="preview-panels"><figure><figcaption>{t('original')}</figcaption><img src={photo.url} alt={t('original')} /></figure><figure><figcaption>{t('result')}{resultMeta && <span className="result-meta"> · {engineLabel(t, resultMeta.engine, language)}{resultMeta.faces ? ' · ' + t('facesFound').replace('{n}', resultMeta.faces) : ''}{resultMeta.width ? ' · ' + resultMeta.width + '×' + resultMeta.height : ''}{resultMeta.limited ? ' (' + t('resLimited') + ')' : ''}</span>}</figcaption>{progress ? <div className="result-placeholder result-working"><span className="spinner" aria-hidden="true" />{t(progress.key)}</div> : result ? <img src={result.url} alt={t('result')} /> : <div className="result-placeholder">✦</div>}</figure></div><div className="preview-actions"><button className="button button-light" onClick={() => fileInput.current?.click()} disabled={busy}>{t('changePhoto')}</button><button className="button button-light" onClick={openCamera} disabled={busy || cameraRequesting}>{t('retakePhoto')} ◎</button><button className="button button-primary" onClick={download} disabled={!result || busy}>{t('download')} ↓</button><button className="button button-light" onClick={share} disabled={!result || busy}>{t('share')} ↗</button></div></div>
-              : <div className="empty-state"><div className="upload-icon">↥</div><h3>{t('uploadTitle')}</h3><p>{t('uploadHelp')}</p><div className="upload-actions"><button className="button button-primary" onClick={() => fileInput.current?.click()}>{t('choosePhoto')} ↗</button><button className="button button-light" onClick={openCamera} disabled={cameraRequesting}>{t('openCamera')} ◎</button></div><p className="drop-hint">{t('dropHint')}</p></div>}
-            <input ref={fileInput} type="file" accept={ACCEPT} hidden onChange={(event) => { acceptFile(event.target.files?.[0], 'photo'); event.target.value = ''; }} />
-          </div>
-          } />
+        <div className="section-heading"><span className="step-badge">01</span><div><p className="eyebrow">THE STUDIO</p><h2 id="studio-title">{mode === 'wink' ? t('winkName') : t('studio')}</h2></div></div>
+        <div className="studio-mode-tabs" role="tablist" aria-label={t('studioMode')}>
+          <button type="button" role="tab" aria-selected={mode === 'style'} className={mode === 'style' ? 'active' : ''} disabled={busy} onClick={() => chooseMode('style')}><span aria-hidden="true">✦</span><strong>{t('studioStyle')}</strong><small>{t('studioStyleDesc')}</small></button>
+          <button type="button" role="tab" aria-selected={mode === 'wink'} className={mode === 'wink' ? 'active' : ''} disabled={busy} onClick={() => chooseMode('wink')}><span aria-hidden="true">✿</span><strong>{t('winkName')}</strong><small>{t('winkTagline')}</small></button>
+        </div>
+          {mode === 'style' ? <StylePanel {...{ t, language, busy, goal, chooseGoal, settings, updateSettings, styles, styleId, chooseReference, reference, referenceInput, referenceDragging, setReferenceDragging, acceptFile, serverURL, setServerURL, connectServer, serverEngines, serverState, generate, photo, result, progressView }} workspace={workspace} /> : <WinkPanel {...{ t, photo, busy, result, generate, progressView }} settings={winkSettings} setSettings={(update) => { setWinkSettings(update); clearResult(); }} workspace={workspace} />}
           <input ref={referenceInput} type="file" accept={ACCEPT} hidden onChange={(event) => { acceptFile(event.target.files?.[0], 'reference'); event.target.value = ''; }} />
       </section>
-      <section className="explain"><p>{t('artistNotice')}</p><p>{t('modelSource')}</p></section>
+      <section className="explain">{mode === 'style' ? <><p>{t('artistNotice')}</p><p>{t('modelSource')}</p></> : <p>{t('winkExplain')}</p>}</section>
       <section className="why" id="why" aria-labelledby="why-title">
         <div className="why-head"><p className="eyebrow">{t('whyEyebrow')}</p><h2 id="why-title">{t('whyTitle')}</h2><p>{t('whyIntro')}</p></div>
         <div className="why-cards">{['Private', 'Free', 'Faithful', 'Open', 'Grow'].map((key) => <article key={key}><h3>{t('why' + key + 'Title')}</h3><p>{t('why' + key)}</p></article>)}</div>

@@ -121,7 +121,7 @@ export const goals = {
   // Beauty (美肌): retouch the photo itself (smoother, brighter skin, lip colour), no restyling.
   beauty: {
     engine: 'photo', warp: { ...defaultWarp }, detail: 0, cute: 0,
-    beauty: { smooth: 0.55, brighten: 0.3, lips: 0.3, fuller: 0.15 },
+    beauty: { smooth: 0.55, brighten: 0.3, lips: 0, fuller: 0 },
     reference: { palette: 0, texture: 0, faceProtect: 0.8 }
   },
   // Everything off: the result equals the photo until the visitor turns something on in Advanced.

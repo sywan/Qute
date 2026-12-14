@@ -1,20 +1,24 @@
-# Qute v0.3.14
+# Qute v0.4.0
 
-免登入的 React 照片風格轉換 App。介面提供**繁體中文與英文**切換，預設繁體中文。照片在訪客瀏覽器內處理，沒有 Qute 圖片伺服器，也不使用雲端 AI 額度。v0.3 起改為多演算法框架：訪客選擇「貼近原圖／更可愛／Q 版／強烈風格」，Qute 自動挑演算法與參數；另可連線自己部署的 Python 伺服器，使用 DCT-Net、VToonify、InstantID、WarpGAN。
+免登入的 React 照片畫風轉換與自然修圖 App。介面提供**繁體中文與英文**切換，預設繁體中文。瀏覽器模式在訪客裝置上處理照片，不使用 Qute 影像伺服器或雲端 AI 額度；選用自架伺服器畫風時，照片會傳至使用者填入的伺服器網址。v0.3 起改為多演算法框架：訪客選擇「貼近原圖／更可愛／Q 版／強烈風格」，Qute 自動挑演算法與參數；另可連線自己部署的 Python 伺服器，使用 DCT-Net、VToonify、InstantID、WarpGAN。
 
 ## 定位：為什麼用 Qute？／Why Qute?
 
 雲端大型 AI 影像模型（聊天助理與設計工具內建的影像生成）能把照片重新畫得很漂亮。Qute 刻意只做較單純的事：用在使用者自己裝置上執行的小型開源模型，為照片套用選定的畫風。成品通常不如雲端大模型精緻，但具備雲端服務做不到的特性：
 
-- **隱私**：照片在瀏覽器內處理，不上傳
-- **免費、免登入、不耗 AI 額度**：模型與執行環境首次下載（約 20–30 MB）後，轉換不再需要網路傳輸
+- **隱私**：瀏覽器模式在裝置上處理照片；選用自架伺服器畫風時，照片會傳至該網址
+- **免費、免登入、不耗 AI 額度**：瀏覽器模型與執行環境首次下載後可由瀏覽器快取
 - **忠於原照、可控制**：轉換原照而非重新創作；每一步可調整，相同設定得到相同結果
 - **公開透明**：演算法皆有論文與原始碼出處，適合教學與方法比較
 - **可升級**：需要更強效果時，自架 Qute 伺服器（DCT-Net、VToonify、InstantID、WarpGAN），仍不經雲端
 
-Large cloud AI image models can redraw a photo beautifully. Qute deliberately does something narrower: it applies a chosen style to your photo with small open-source models running on your own device. Results are often less polished, but photos stay private, there is no account, cost or AI quota, the original composition is kept, every step is visible and repeatable, each algorithm is a published method, and a self-hosted server adds stronger models when needed. When you want a completely re-imagined picture and are comfortable uploading the photo, a cloud image generator will usually look better.
+Large cloud AI image models can redraw a photo beautifully. Qute deliberately does something narrower: it applies a chosen style to your photo with small open-source models running on your own device. Results are often less polished, with browser-local processing by default, no account or AI quota, the original composition is kept, every step is visible and repeatable, each algorithm is a published method, and a self-hosted server adds stronger models when needed. When you want a completely re-imagined picture and are comfortable uploading the photo, a cloud image generator will usually look better.
 
 網站上的「為什麼用 Qute？」段落（頁首連結）含完整說明與比較表。
+
+## 俏俏修 · Qute Wink（v0.4.0）
+
+與「畫風轉換」分開的自然修圖區：6 種人像與風景預設、明亮度／對比／冷暖／色彩活力／柔膚細調，以及點選主角後的「保護主角 · 智慧縮幅」。柔膚沿用臉部偵測與局部導向濾波，**不做唇色塗抹**；智慧縮幅以簡化的 seam carving 縮窄寬度，保護圈為近似區域，輸出最長邊 720px，請檢查變形後再下載。共用相機、照片上傳、下載與分享流程，全部在瀏覽器內處理。功能規格、限制與下一批構想見 [docs/QUTE_WINK.md](docs/QUTE_WINK.md)。
 
 ## 功能
 
@@ -24,7 +28,7 @@ Large cloud AI image models can redraw a photo beautifully. Qute deliberately do
 - **效果目標**：貼近原圖（White-box Cartoonization）、更可愛（AnimeGANv3＋大眼圓臉）、Q 版（大頭大眼短身變形＋AnimeGANv3；伺服器可用時改用 InstantID）、強烈風格（AnimeGANv3 Shinkai＋參考圖筆觸）
 - **參考圖（選用）**：19 幅公有領域名畫（達文西、米開朗基羅、透納、葛飾北齋、歌川廣重、雷諾瓦、卡耶博特、秀拉、梵谷、孟克、塞尚、高更、雷頓、馬諦斯、莫內、克林姆、畢卡比亞、康丁斯基）或自選圖，以縮圖格狀排列；可分別調整「色彩」（Lab 色彩轉移，不塗抹）、「筆觸」（Magenta 風格遷移）與「臉部保護」
 - **臉部與比例變形**：頭部放大、眼睛放大、**頭髮蓬鬆**、**臉頰豐潤**（臉頰線條水平外擴，眼睛、鼻子、嘴巴不動；適合臉型偏瘦、下巴偏小者）、下巴內收、身體縮短；團體照中每人的變形範圍互不重疊
-- **美肌**：磨皮（導向濾波，只作用於偵測到的臉部皮膚）、膚色亮白、唇色紅潤（避開牙齒）、豐唇；可單獨使用（「美肌」目標，不換畫風）或與任何效果合用
+- **舊版美肌**：磨皮（導向濾波，只作用於偵測到的臉部皮膚）、膚色亮白；唇色與豐唇效果仍是試驗性功能，可能塗抹或扭曲嘴部，現已預設關閉。自然修圖請選「俏俏修」
 - **轉換進度與錯誤提示**：左欄顯示目前步驟、進度條與經過時間，可隨時停止；失敗時說明原因與建議做法（例如調低處理尺寸、檢查網路或伺服器）
 - **高解析輸出（2K / 4K / 5K）**：模型以「處理尺寸」運算後，用原照的全解析度作導向濾波放大（Fast Guided Filter），邊緣與細節清晰；輸出不超過原照解析度，超過 4.2 MP 時存為高品質 JPEG。
 - **團體照**：放大頭部時，每個人的放大範圍不會蓋到旁邊的人，靠近畫面邊緣的頭也會留在畫面內；臉部偵測門檻放寬以找到較小或側面的臉
@@ -32,7 +36,7 @@ Large cloud AI image models can redraw a photo beautifully. Qute deliberately do
 - 切換參考圖開／關只調整參考圖色彩與筆觸，其他進階設定保留；連線伺服器時只在演算法未被手動更改時才改用 InstantID
 - **進階設定**：直接選演算法、頭／眼／下巴／身體變形、柔亮色調、細節保留、處理尺寸；自架伺服器網址
 - 瀏覽器內推論：ONNX Runtime Web 執行 AnimeGANv2／v3、White-box、YuNet 臉部偵測；模型與 wasm 由本站提供
-- PNG 下載、裝置支援時系統分享；繁中／英文切換
+- PNG 下載（大尺寸畫風輸出用 JPEG）、裝置支援時系統分享；繁中／英文切換
 
 | 演算法 | 執行位置 | 論文 |
 | --- | --- | --- |
