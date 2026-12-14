@@ -48,7 +48,10 @@ test('forehead, eye-corner and spot controls fade their own regions gently', () 
 test('smile-line control gently targets the folds beside the nose without changing mouth or eyes', () => {
   const original = portrait();
   const output = applyWinkRetouch(original, [face], { smileLines: 1 });
-  assert.ok(red(output, 68, 97) > red(original, 68, 97));
+  const low = applyWinkRetouch(original, [face], { smileLines: 0.2 });
+  assert.ok(red(output, 68, 97) >= red(original, 68, 97) + 12, '100% makes a visible change');
+  assert.ok(red(low, 68, 97) < red(output, 68, 97), 'strength scales with the slider');
+  assert.ok(red(output, 68, 97) < 200, 'the fold is softened, not painted over');
   assert.equal(red(output, 80, 43), red(original, 80, 43));
   assert.equal(red(output, 62, 65), red(original, 62, 65));
   assert.equal(red(output, 80, 111), red(original, 80, 111));

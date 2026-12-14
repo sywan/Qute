@@ -40,7 +40,7 @@ function smileSideWeight(x, y, nose, mouth, side, eyeDistance) {
   const startX = nose[0] + side * eyeDistance * 0.24;
   const endX = mouth[0] + side * eyeDistance * 0.08;
   const curveX = startX * (1 - t) + endX * t + side * eyeDistance * 0.07 * Math.sin(Math.PI * t);
-  const halfWidth = Math.max(2, eyeDistance * 0.105);
+  const halfWidth = Math.max(3, eyeDistance * 0.18);
   const across = clamp(1 - Math.abs(x - curveX) / halfWidth, 0, 1);
   const along = Math.min(1, t * 7, (1 - t) * 5);
   return across * along;
@@ -82,6 +82,7 @@ export function applyWinkRetouch(image, faces, options = {}) {
     const leftMouth = mouthA[0] < mouthB[0] ? mouthA : mouthB;
     const rightMouth = mouthA[0] < mouthB[0] ? mouthB : mouthA;
     const wrinkleRadius = Math.max(2, Math.round(face.w * 0.03));
+    const smileRadius = Math.max(3, Math.round(face.w * 0.045));
     const spotRadius = Math.max(2, Math.round(face.w * 0.018));
     const spotOuter = Math.max(4, Math.round(face.w * 0.04));
     const lum = (x, y) => luminance[clamp(y, 0, h - 1) * w + clamp(x, 0, w - 1)];
@@ -90,8 +91,9 @@ export function applyWinkRetouch(image, faces, options = {}) {
       const i = y * w + x, mask = skin[i];
       if (mask < 0.08) continue;
       const gx = x + x0, gy = y + y0;
+      const smileWeight = smileLines ? Math.max(smileSideWeight(gx, gy, nose, leftMouth, -1, smileDistance), smileSideWeight(gx, gy, nose, rightMouth, 1, smileDistance)) : 0;
       const wrinkleAmount = clamp(
-        wrinkles * 0.45 + (eyeLines ? eyeLines * 0.65 * eyeTailWeight(gx, gy, face) : 0) + (forehead ? forehead * 0.65 * foreheadWeight(gx, gy, face, hairline) : 0) + (smileLines ? smileLines * 0.7 * Math.max(smileSideWeight(gx, gy, nose, leftMouth, -1, smileDistance), smileSideWeight(gx, gy, nose, rightMouth, 1, smileDistance)) : 0), 0, 1
+        wrinkles * 0.45 + (eyeLines ? eyeLines * 0.65 * eyeTailWeight(gx, gy, face) : 0) + (forehead ? forehead * 0.65 * foreheadWeight(gx, gy, face, hairline) : 0), 0, 1
       );
       let lift = 0;
       if (wrinkleAmount > 0) {
@@ -99,6 +101,13 @@ export function applyWinkRetouch(image, faces, options = {}) {
         const across = (lum(x - r, y) + lum(x + r, y)) / 2 - centre;
         const vertical = (lum(x, y - r) + lum(x, y + r)) / 2 - centre;
         lift = clamp((Math.max(across, vertical) - 3) * 0.65, 0, 18) * wrinkleAmount * mask;
+      }
+      if (smileWeight > 0) {
+        const centre = lum(x, y);
+        const across = (lum(x - smileRadius, y) + lum(x + smileRadius, y)) / 2 - centre;
+        // A wider band and stronger local contrast lift make 100% visibly useful,
+        // while the neighbour contrast caps the lift so texture does not turn white.
+        lift += clamp((across - 2) * 1.2, 0, Math.min(42, Math.max(0, across) * 0.85)) * smileLines * smileWeight * mask;
       }
       let spotMix = 0, spotDistance = spotRadius;
       if (spots > 0) {

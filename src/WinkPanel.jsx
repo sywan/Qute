@@ -11,7 +11,7 @@ const portraitControls = [
 ];
 const presetIcons = { natural: '☀', cream: '◡', lively: '✿', softglow: '✧', clear: '◌', warmface: '♡', daylight: '◒', sunset: '✳', bluehour: '☾', forest: '♣', coast: '≋', mist: '☁' };
 
-export default function WinkPanel({ t, photo, settings, setSettings, busy, result, generate, workspace, progressView }) {
+export default function WinkPanel({ t, photo, settings, setSettings, busy, workspace, progressView }) {
   const choose = (id) => setSettings((current) => ({ ...current, ...winkPresets[id], preset: id }));
   const set = (key, value) => setSettings((current) => ({ ...current, [key]: value, preset: 'custom' }));
   const selectSubject = (event) => {
@@ -41,8 +41,7 @@ export default function WinkPanel({ t, photo, settings, setSettings, busy, resul
         </div>)}
       </section>
       <div className="wink-action">
-        <p>{t('winkLocalNote')}</p>
-        <button type="button" className="button button-primary generate-button" onClick={generate} disabled={busy || !photo || (settings.squeeze < 1 && !subject)}>{busy ? t('working') : result ? t('winkAgain') : t('winkApply')} ✦</button>
+        <p>{t('winkLiveHelp')}</p>
         {settings.squeeze < 1 && !subject && <small role="status">{t('winkPickFirst')}</small>}
         {progressView}
       </div>

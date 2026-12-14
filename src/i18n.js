@@ -1,5 +1,8 @@
 export const messages = {
   'zh-TW': {
+    editHistory:'編輯紀錄',undoEdit:'上一步',redoEdit:'下一步',resetEdits:'重設',styleHistoryHelp:'可回復目標、參考畫作與細調設定',
+    winkLiveShort:'滑動時即時預覽',winkLiveHelp:'滑動滑桿就會更新預覽；下載時自動製作完整尺寸，分享則使用預覽尺寸。照片仍在瀏覽器內處理。',
+    winkLiveResult:'即時預覽',winkPreviewing:'正在更新預覽…',winkPreviewReady:'預覽已更新',winkPreviewNoFace:'未偵測到清楚的臉部；已略過淡紋與柔膚。',winkPreviewUnavailable:'預覽暫時無法更新；請檢查照片或重新選取。',winkWaitPreview:'請等候預覽更新後再分享。',winkDownloadFull:'下載完整尺寸',winkSharePreview:'分享預覽',
     winkRetouchTitle:'自然淡紋與淡斑',
     winkRetouchIntro:'分區輕修，保留原本的表情與膚質',
     winkControl_wrinkles:'一般細紋',
@@ -66,6 +69,9 @@ export const messages = {
     eyebrow:'畫風轉換與自然修圖',factPrivate:'預設在瀏覽器內處理',factFree:'免登入、免費、不耗 AI 額度',factFaithful:'保留原照，可細調光線與色彩',factOpen:'影像方法公開透明',whyLink:'為什麼用 Qute？',shareQR:'分享用 QR 碼',outputResolution:'輸出解析度',resSame:'與處理尺寸相同',outputResolutionHelp:'模型以處理尺寸運算，再以原照為引導放大到 2K／4K／5K，邊緣保持清晰；不會超過原照的解析度。大於 4 MP 時以高品質 JPEG 儲存。手機上 5K 可能因記憶體不足而自動降為處理尺寸。',sum_upscale:'以原照引導放大到 {size}',sum_resize:'放大到 {size}',upscaling:'正在輸出高解析度圖片…',resLimited:'已達原照解析度上限',versionTitle:'目前版本；點選查看更新紀錄',customEngineTag:'伺服器自訂',serverGuide:'自架或串接自己的伺服器：介面規格與教學',whyEyebrow:'關於 QUTE',whyTitle:'雲端 AI 也能幫照片換風格，為什麼還要用 Qute？',whyIntro:'Qute 提供畫風轉換與俏俏修。畫風轉換用開源模型處理照片，俏俏修則保留照片本身，以輕量的局部修飾和調色改善人像與風景；預設都在瀏覽器內執行。大型雲端模型仍較適合完全重繪的需求。',whyPrivateTitle:'隱私優先',whyPrivate:'預設在瀏覽器分頁內處理，不上傳。若你主動連線自架伺服器，畫風轉換照片會傳送到你設定的網址。',whyFreeTitle:'免費、免登入、不耗 AI 額度',whyFree:'不需註冊，不用點數或 token，也沒有次數限制。瀏覽器模型與執行環境第一次下載後即可由瀏覽器快取。',whyFaithfulTitle:'忠於原照、可控制',whyFaithful:'俏俏修在原照上調光、調色與柔膚；畫風轉換則可調整轉換程度。相同設定可重現結果。',whyOpenTitle:'公開透明、可解釋',whyOpen:'畫風模型與俏俏修的影像處理方法都有公開來源與說明，方便比較方法與理解效果。',whyGrowTitle:'可以再升級',whyGrow:'需要更強的轉換，例如真正的二頭身 Q 版？在自己的電腦或 GPU 主機上架設 Qute 伺服器，即可加入 DCT-Net、VToonify、InstantID 與 WarpGAN，仍然不經過雲端服務。',cmpCaption:'表：Qute 與雲端 AI 影像生成服務的比較',cmpCloud:'雲端 AI 影像生成',cmpWhere:'照片在哪裡處理',cmpWhereQute:'你的裝置（或你自己的伺服器）',cmpWhereCloud:'服務商的伺服器',cmpCost:'帳號與費用',cmpCostQute:'不需帳號，免費',cmpCostCloud:'需要帳號；額度、點數或訂閱',cmpInternet:'網路',cmpInternetQute:'瀏覽器模式只在載入網頁與模型時需要',cmpInternetCloud:'每張圖都需要上傳',cmpChange:'改變的內容',cmpChangeQute:'原照調整或畫風轉換',cmpChangeCloud:'重新繪製；細節可能改變或被虛構',cmpControl:'控制方式',cmpControlQute:'預設與滑桿可見；結果可重現',cmpControlCloud:'文字提示；每次結果不同',cmpPolish:'畫面精緻度',cmpPolishQute:'良好，受限於小型模型',cmpPolishCloud:'通常較高',cmpUpgrade:'需要更強效果時',cmpUpgradeQute:'自架 GPU 伺服器，使用進階模型',cmpUpgradeCloud:'升級付費方案',whyWhenCloudTitle:'什麼時候雲端 AI 較合適？',whyWhenCloud:'如果你想要完全重新想像的畫面、新的場景或最高的視覺精緻度，而且可以接受上傳照片，雲端影像生成通常會更好看。Qute 適合更重視隱私、成本、忠於原照或透明度的情境。'
   },
   en: {
+    editHistory:'Edit history',undoEdit:'Undo',redoEdit:'Redo',resetEdits:'Reset',styleHistoryHelp:'Undo a look, reference or adjustment',
+    winkLiveShort:'Live preview while you slide',winkLiveHelp:'Sliders update the preview automatically. Download renders full size; sharing uses the preview size. Your photo stays in this browser.',
+    winkLiveResult:'Live preview',winkPreviewing:'Updating preview…',winkPreviewReady:'Preview updated',winkPreviewNoFace:'No clear face detected; skin and line edits were skipped.',winkPreviewUnavailable:'Preview could not update. Check or reselect the photo.',winkWaitPreview:'Wait for the preview to update before sharing.',winkDownloadFull:'Download full size',winkSharePreview:'Share preview',
     winkRetouchTitle:'Gentle lines and spots',
     winkRetouchIntro:'Targeted, subtle edits that keep your expression and texture',
     winkControl_wrinkles:'Fine lines',
