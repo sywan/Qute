@@ -3,9 +3,11 @@ import assert from 'node:assert/strict';
 import { applyWinkTone, contentAwareShrink, defaultWink, winkPresets } from '../src/winkCore.js';
 
 test('Wink presets cover portraits and scenery without lip paint', () => {
-  assert.equal(Object.keys(winkPresets).length, 6);
-  assert.ok(Object.values(winkPresets).some((preset) => preset.category === 'portrait'));
-  assert.ok(Object.values(winkPresets).some((preset) => preset.category === 'scenery'));
+  assert.equal(Object.keys(winkPresets).length, 12);
+  assert.equal(Object.values(winkPresets).filter((preset) => preset.category === 'portrait').length, 6);
+  assert.equal(Object.values(winkPresets).filter((preset) => preset.category === 'scenery').length, 6);
+  assert.equal(new Set(Object.values(winkPresets).map(({ exposure, contrast, warmth, vibrance }) => [exposure, contrast, warmth, vibrance].join(','))).size, 12);
+  assert.ok(Object.values(winkPresets).every((preset) => 'smileLines' in preset));
   assert.equal(defaultWink.subject, null);
   assert.ok(!('lips' in defaultWink));
 });

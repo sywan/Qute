@@ -195,7 +195,7 @@ function App() {
       const run = { id: runRef.current.id + 1, controller };
       runRef.current = run;
       const startedAt = Date.now();
-      const portraitRetouch = ['skin', 'wrinkles', 'eyeLines', 'forehead', 'spots'].some((key) => (winkSettings[key] || 0) > 0);
+      const portraitRetouch = ['skin', 'wrinkles', 'eyeLines', 'forehead', 'smileLines', 'spots'].some((key) => (winkSettings[key] || 0) > 0);
       const steps = ['winkReading', ...(portraitRetouch ? ['winkPortraitStep'] : []), 'winkToneStep', ...(winkSettings.squeeze < 1 ? ['winkSqueezeStep'] : []), 'winkExportStep'];
       setRunError(null); setPhase('generating'); setStatusKey(''); setNow(startedAt);
       setProgress({ key: steps[0], index: 0, total: steps.length, steps, startedAt, stepAt: startedAt, engineKind: 'browser' });

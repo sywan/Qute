@@ -32,14 +32,29 @@ function eyeTailWeight(x, y, face) {
   );
 }
 
+function smileSideWeight(x, y, nose, mouth, side, eyeDistance) {
+  const top = nose[1] + eyeDistance * 0.12;
+  const bottom = mouth[1] - eyeDistance * 0.12;
+  if (bottom <= top || y < top || y > bottom) return 0;
+  const t = (y - top) / (bottom - top);
+  const startX = nose[0] + side * eyeDistance * 0.24;
+  const endX = mouth[0] + side * eyeDistance * 0.08;
+  const curveX = startX * (1 - t) + endX * t + side * eyeDistance * 0.07 * Math.sin(Math.PI * t);
+  const halfWidth = Math.max(2, eyeDistance * 0.105);
+  const across = clamp(1 - Math.abs(x - curveX) / halfWidth, 0, 1);
+  const along = Math.min(1, t * 7, (1 - t) * 5);
+  return across * along;
+}
+
 // This is a conservative, deterministic retouch: it only raises local dark detail inside
 // detected skin. Five landmarks cannot identify individual wrinkles or freckles precisely.
 export function applyWinkRetouch(image, faces, options = {}) {
   const wrinkles = amount(options.wrinkles);
   const eyeLines = amount(options.eyeLines);
   const forehead = amount(options.forehead);
+  const smileLines = amount(options.smileLines);
   const spots = amount(options.spots);
-  if (!faces.length || !(wrinkles || eyeLines || forehead || spots)) return image;
+  if (!faces.length || !(wrinkles || eyeLines || forehead || smileLines || spots)) return image;
   const { width, height, data } = image;
   const result = new Uint8ClampedArray(data);
 
@@ -62,6 +77,10 @@ export function applyWinkRetouch(image, faces, options = {}) {
       luminance[i] = 0.299 * crop.data[p] + 0.587 * crop.data[p + 1] + 0.114 * crop.data[p + 2];
     }
     const hairline = forehead > 0 ? estimateHairline(image, face) : 0;
+    const [eyeA, eyeB, nose, mouthA, mouthB] = face.landmarks;
+    const smileDistance = Math.hypot(eyeB[0] - eyeA[0], eyeB[1] - eyeA[1]) || face.w * 0.4;
+    const leftMouth = mouthA[0] < mouthB[0] ? mouthA : mouthB;
+    const rightMouth = mouthA[0] < mouthB[0] ? mouthB : mouthA;
     const wrinkleRadius = Math.max(2, Math.round(face.w * 0.03));
     const spotRadius = Math.max(2, Math.round(face.w * 0.018));
     const spotOuter = Math.max(4, Math.round(face.w * 0.04));
@@ -72,7 +91,7 @@ export function applyWinkRetouch(image, faces, options = {}) {
       if (mask < 0.08) continue;
       const gx = x + x0, gy = y + y0;
       const wrinkleAmount = clamp(
-        wrinkles * 0.45 + eyeLines * 0.65 * eyeTailWeight(gx, gy, face) + forehead * 0.65 * foreheadWeight(gx, gy, face, hairline), 0, 1
+        wrinkles * 0.45 + (eyeLines ? eyeLines * 0.65 * eyeTailWeight(gx, gy, face) : 0) + (forehead ? forehead * 0.65 * foreheadWeight(gx, gy, face, hairline) : 0) + (smileLines ? smileLines * 0.7 * Math.max(smileSideWeight(gx, gy, nose, leftMouth, -1, smileDistance), smileSideWeight(gx, gy, nose, rightMouth, 1, smileDistance)) : 0), 0, 1
       );
       let lift = 0;
       if (wrinkleAmount > 0) {

@@ -12,6 +12,7 @@ function portrait() {
   for (let x = 68; x <= 92; x++) paint(x, 43, [168, 118, 98]); // forehead line
   for (let x = 47; x <= 52; x++) paint(x, 67, [168, 118, 98]); // eye-corner line
   for (let y = 90; y <= 93; y++) for (let x = 109; x <= 112; x++) paint(x, y, [150, 103, 87]); // small cheek spot
+  for (let y = 92; y <= 103; y++) paint(Math.round(72 - (y - 88) * 0.45), y, [162, 112, 92]); // left nasolabial fold
   paint(62, 65, [30, 30, 30]); // eye
   paint(80, 111, [155, 60, 75]); // mouth
   return { width, height, data };
@@ -42,4 +43,14 @@ test('forehead, eye-corner and spot controls fade their own regions gently', () 
     assert.equal(red(output, 10, 10), 200, 'background remains untouched');
   }
   assert.equal(red(original, 80, 43), 168, 'input is unchanged');
+});
+
+test('smile-line control gently targets the folds beside the nose without changing mouth or eyes', () => {
+  const original = portrait();
+  const output = applyWinkRetouch(original, [face], { smileLines: 1 });
+  assert.ok(red(output, 68, 97) > red(original, 68, 97));
+  assert.equal(red(output, 80, 43), red(original, 80, 43));
+  assert.equal(red(output, 62, 65), red(original, 62, 65));
+  assert.equal(red(output, 80, 111), red(original, 80, 111));
+  assert.equal(red(output, 10, 10), red(original, 10, 10));
 });

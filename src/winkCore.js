@@ -1,12 +1,18 @@
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
 export const winkPresets = {
-  natural: { category: 'portrait', exposure: 0.08, contrast: 0.02, warmth: 0.02, vibrance: 0.06, skin: 0.16, wrinkles: 0.2, eyeLines: 0.1, forehead: 0.1, spots: 0.1 },
-  cream: { category: 'portrait', exposure: 0.15, contrast: -0.04, warmth: 0.07, vibrance: -0.02, skin: 0.25, wrinkles: 0.28, eyeLines: 0.16, forehead: 0.16, spots: 0.2 },
-  lively: { category: 'portrait', exposure: 0.09, contrast: 0.06, warmth: 0.03, vibrance: 0.14, skin: 0.12, wrinkles: 0.14, eyeLines: 0.08, forehead: 0.08, spots: 0.1 },
-  daylight: { category: 'scenery', exposure: 0.09, contrast: 0.07, warmth: 0.01, vibrance: 0.18, skin: 0, wrinkles: 0, eyeLines: 0, forehead: 0, spots: 0 },
-  sunset: { category: 'scenery', exposure: 0.04, contrast: 0.06, warmth: 0.2, vibrance: 0.13, skin: 0, wrinkles: 0, eyeLines: 0, forehead: 0, spots: 0 },
-  bluehour: { category: 'scenery', exposure: -0.06, contrast: 0.09, warmth: -0.17, vibrance: 0.11, skin: 0, wrinkles: 0, eyeLines: 0, forehead: 0, spots: 0 }
+  natural: { category: 'portrait', exposure: 0.08, contrast: 0.02, warmth: 0.02, vibrance: 0.06, skin: 0.16, wrinkles: 0.2, eyeLines: 0.1, forehead: 0.1, smileLines: 0.12, spots: 0.1 },
+  cream: { category: 'portrait', exposure: 0.15, contrast: -0.04, warmth: 0.07, vibrance: -0.02, skin: 0.25, wrinkles: 0.28, eyeLines: 0.16, forehead: 0.16, smileLines: 0.22, spots: 0.2 },
+  lively: { category: 'portrait', exposure: 0.09, contrast: 0.06, warmth: 0.03, vibrance: 0.14, skin: 0.12, wrinkles: 0.14, eyeLines: 0.08, forehead: 0.08, smileLines: 0.08, spots: 0.1 },
+  softglow: { category: 'portrait', exposure: 0.13, contrast: -0.08, warmth: 0.04, vibrance: 0.02, skin: 0.21, wrinkles: 0.24, eyeLines: 0.18, forehead: 0.18, smileLines: 0.25, spots: 0.16 },
+  clear: { category: 'portrait', exposure: 0.06, contrast: 0.08, warmth: -0.06, vibrance: 0.1, skin: 0.1, wrinkles: 0.1, eyeLines: 0.06, forehead: 0.06, smileLines: 0.08, spots: 0.09 },
+  warmface: { category: 'portrait', exposure: 0.1, contrast: 0, warmth: 0.14, vibrance: 0.08, skin: 0.18, wrinkles: 0.22, eyeLines: 0.13, forehead: 0.13, smileLines: 0.2, spots: 0.13 },
+  daylight: { category: 'scenery', exposure: 0.09, contrast: 0.07, warmth: 0.01, vibrance: 0.18, skin: 0, wrinkles: 0, eyeLines: 0, forehead: 0, smileLines: 0, spots: 0 },
+  sunset: { category: 'scenery', exposure: 0.04, contrast: 0.06, warmth: 0.2, vibrance: 0.13, skin: 0, wrinkles: 0, eyeLines: 0, forehead: 0, smileLines: 0, spots: 0 },
+  bluehour: { category: 'scenery', exposure: -0.06, contrast: 0.09, warmth: -0.17, vibrance: 0.11, skin: 0, wrinkles: 0, eyeLines: 0, forehead: 0, smileLines: 0, spots: 0 },
+  forest: { category: 'scenery', exposure: 0.03, contrast: 0.1, warmth: -0.06, vibrance: 0.16, skin: 0, wrinkles: 0, eyeLines: 0, forehead: 0, smileLines: 0, spots: 0 },
+  coast: { category: 'scenery', exposure: 0.13, contrast: 0.02, warmth: -0.11, vibrance: 0.13, skin: 0, wrinkles: 0, eyeLines: 0, forehead: 0, smileLines: 0, spots: 0 },
+  mist: { category: 'scenery', exposure: 0.11, contrast: -0.13, warmth: -0.03, vibrance: -0.11, skin: 0, wrinkles: 0, eyeLines: 0, forehead: 0, smileLines: 0, spots: 0 }
 };
 
 export const defaultWink = { ...winkPresets.natural, preset: 'natural', squeeze: 1, subject: null };

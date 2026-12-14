@@ -13,7 +13,7 @@ export async function runWink({ photoURL, settings, signal, onStep = () => {}, o
   let image = toImageData(photo, squeeze ? 720 : 2400);
   check();
   let skinSkipped = false;
-  if (['skin', 'wrinkles', 'eyeLines', 'forehead', 'spots'].some((key) => (settings[key] || 0) > 0)) {
+  if (['skin', 'wrinkles', 'eyeLines', 'forehead', 'smileLines', 'spots'].some((key) => (settings[key] || 0) > 0)) {
     onStep('winkPortraitStep');
     try {
       const faces = (await detectFaces(image)).filter((face) => face.w >= 30 && face.h >= 30);
