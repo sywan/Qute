@@ -44,7 +44,10 @@ export async function contentAwareShrink(image, ratio, subject, { signal, onProg
   const target = Math.max(2, Math.round(image.width * clamp(ratio, 0.78, 1)));
   const total = image.width - target;
   let cx = subject.x * image.width, cy = subject.y * image.height;
-  const rx = Math.max(4, subject.radius * image.width), ry = Math.max(4, subject.radius * image.height);
+  const rx = Math.max(4 / image.width, subject.rx ?? subject.radius ?? 0.2);
+  const ry = Math.max(4 / image.height, subject.ry ?? subject.radius ?? 0.2);
+  const angle = (subject.angle ?? 0) * Math.PI / 180;
+  const cos = Math.cos(angle), sin = Math.sin(angle);
   for (let n = 0; n < total; n++) {
     if (signal?.aborted) throw Object.assign(new Error('Cancelled'), { name: 'AbortError' });
     const { width: w, height: h, data } = current;
@@ -60,7 +63,8 @@ export async function contentAwareShrink(image, ratio, subject, { signal, onProg
         const down = (Math.min(h - 1, y + 1) * w + x) * 4;
         let energy = 1;
         for (let c = 0; c < 3; c++) energy += Math.abs(data[left + c] - data[right + c]) + Math.abs(data[up + c] - data[down + c]);
-        const dx = (x - cx) / rx, dy = (y - cy) / ry;
+        const nx = (x - cx) / image.width, ny = (y - cy) / image.height;
+        const dx = (nx * cos + ny * sin) / rx, dy = (-nx * sin + ny * cos) / ry;
         if (dx * dx + dy * dy < 1.18) energy += 100000;
         let pick = x, cost = y ? prev[x] : 0;
         if (y && x > 0 && prev[x - 1] < cost) { pick = x - 1; cost = prev[pick]; }

@@ -103,9 +103,20 @@ function App() {
         const output = await renderWinkPreview(previewPrepared, winkSettings, controller.signal);
         if (!active) return;
         const url = URL.createObjectURL(output.blob);
-        replaceURL(winkPreviewRef, url);
+        try {
+          const decoded = new Image();
+          decoded.src = url;
+          await decoded.decode();
+        } catch (error) {
+          URL.revokeObjectURL(url);
+          throw error;
+        }
+        if (!active) { URL.revokeObjectURL(url); return; }
+        const previous = winkPreviewRef.current;
+        winkPreviewRef.current = url;
         setWinkPreview({ url, blob: output.blob, photoURL: photo.url, key: JSON.stringify(winkSettings) });
         setPreviewStatus('ready');
+        if (previous) setTimeout(() => URL.revokeObjectURL(previous), 1000);
       } catch (error) {
         if (active && error.name !== 'AbortError') { console.warn('Qute Wink preview failed', error); setPreviewStatus('error'); }
       }
@@ -124,7 +135,10 @@ function App() {
     setCameraOpen(false);
   };
   const clearResult = () => {
-    if (resultRef.current) URL.revokeObjectURL(resultRef.current);
+    if (resultRef.current) {
+      const previous = resultRef.current;
+      setTimeout(() => URL.revokeObjectURL(previous), 1000);
+    }
     resultRef.current = null;
     setResult(null);
     setResultMeta(null);
@@ -409,6 +423,7 @@ function App() {
 
   const busy = phase !== 'idle';
   const winkPreviewReady = mode === 'wink' && winkPreview?.photoURL === photo?.url && winkPreview?.key === JSON.stringify(winkSettings);
+  const winkPreviewImage = winkPreview && photo && winkPreview.photoURL === photo.url ? winkPreview.url : null;
   const winkNeedsFace = ['skin', 'wrinkles', 'eyeLines', 'forehead', 'smileLines', 'spots'].some((key) => (winkSettings[key] || 0) > 0);
   const serverMode = mode === 'style' && engineById(settings.engine)?.kind === 'server';
   const chooseMode = (next) => { if (busy || mode === next) return; if (cameraOpen) stopCamera(); setMode(next); clearResult(); setStatusKey(''); setRunError(null); };
@@ -446,7 +461,7 @@ function App() {
               </div>
               <div className="camera-actions"><button className="button button-light" onClick={stopCamera}>{t('cancel')}</button><button className="button button-primary" onClick={snap}>{t('snap')} ◎</button></div>
             </div>
-              : photo ? <div className="preview-state"><div className="preview-panels"><figure><figcaption>{t('original')}</figcaption><img src={photo.url} alt={t('original')} /></figure><figure><figcaption>{mode === 'wink' ? t('winkLiveResult') : t('result')}{resultMeta && <span className="result-meta"> · {resultMeta.engine === 'wink' ? t('winkName') : engineLabel(t, resultMeta.engine, language)}{resultMeta.faces ? ' · ' + t('facesFound').replace('{n}', resultMeta.faces) : ''}{resultMeta.width ? ' · ' + resultMeta.width + '×' + resultMeta.height : ''}{resultMeta.limited ? ' (' + t('resLimited') + ')' : ''}</span>}</figcaption>{mode === 'wink' ? <><img src={result?.url || (winkPreviewReady ? winkPreview.url : photo.url)} alt={t('winkLiveResult')} style={!result && !winkPreviewReady ? quickWinkFilter(winkSettings) : undefined} />{!result && <small className="wink-preview-state">{previewStatus === 'error' ? t('winkPreviewUnavailable') : winkPreviewReady ? winkNeedsFace && previewPrepared && !previewPrepared.faces.length ? t('winkPreviewNoFace') : t('winkPreviewReady') : t('winkPreviewing')}</small>}</> : progress ? <div className="result-placeholder result-working"><span className="spinner" aria-hidden="true" />{t(progress.key)}</div> : result ? <img src={result.url} alt={t('result')} /> : <div className="result-placeholder">✦</div>}</figure></div><div className="preview-actions"><button className="button button-light" onClick={() => fileInput.current?.click()} disabled={busy}>{t('changePhoto')}</button><button className="button button-light" onClick={openCamera} disabled={busy || cameraRequesting}>{t('retakePhoto')} ◎</button><button className="button button-primary" onClick={download} disabled={busy || (mode === 'style' && !result) || (mode === 'wink' && winkSettings.squeeze < 1 && !winkSettings.subject)}>{mode === 'wink' ? t('winkDownloadFull') : t('download')} ↓</button><button className="button button-light" onClick={share} disabled={busy || (mode === 'style' ? !result : !result && !winkPreviewReady)}>{mode === 'wink' && !result ? t('winkSharePreview') : t('share')} ↗</button></div></div>
+              : photo ? <div className="preview-state"><div className="preview-panels"><figure><figcaption>{t('original')}</figcaption><img src={photo.url} alt={t('original')} /></figure><figure><figcaption>{mode === 'wink' ? t('winkLiveResult') : t('result')}{resultMeta && <span className="result-meta"> · {resultMeta.engine === 'wink' ? t('winkName') : engineLabel(t, resultMeta.engine, language)}{resultMeta.faces ? ' · ' + t('facesFound').replace('{n}', resultMeta.faces) : ''}{resultMeta.width ? ' · ' + resultMeta.width + '×' + resultMeta.height : ''}{resultMeta.limited ? ' (' + t('resLimited') + ')' : ''}</span>}</figcaption>{mode === 'wink' ? <><img src={result?.url || winkPreviewImage || photo.url} alt={t('winkLiveResult')} style={!result && !winkPreviewImage ? quickWinkFilter(winkSettings) : undefined} />{!result && <small className="wink-preview-state">{previewStatus === 'error' ? t('winkPreviewUnavailable') : winkPreviewReady ? winkNeedsFace && previewPrepared && !previewPrepared.faces.length ? t('winkPreviewNoFace') : t('winkPreviewReady') : t('winkPreviewing')}</small>}</> : progress ? <div className="result-placeholder result-working"><span className="spinner" aria-hidden="true" />{t(progress.key)}</div> : result ? <img src={result.url} alt={t('result')} /> : <div className="result-placeholder">✦</div>}</figure></div><div className="preview-actions"><button className="button button-light" onClick={() => fileInput.current?.click()} disabled={busy}>{t('changePhoto')}</button><button className="button button-light" onClick={openCamera} disabled={busy || cameraRequesting}>{t('retakePhoto')} ◎</button><button className="button button-primary" onClick={download} disabled={busy || (mode === 'style' && !result) || (mode === 'wink' && winkSettings.squeeze < 1 && !winkSettings.subject)}>{mode === 'wink' ? t('winkDownloadFull') : t('download')} ↓</button><button className="button button-light" onClick={share} disabled={busy || (mode === 'style' ? !result : !result && !winkPreviewReady)}>{mode === 'wink' && !result ? t('winkSharePreview') : t('share')} ↗</button></div></div>
               : <div className="empty-state"><div className="upload-icon">↥</div><h3>{t('uploadTitle')}</h3><p>{t('uploadHelp')}</p><div className="upload-actions"><button className="button button-primary" onClick={() => fileInput.current?.click()}>{t('choosePhoto')} ↗</button><button className="button button-light" onClick={openCamera} disabled={cameraRequesting}>{t('openCamera')} ◎</button></div><p className="drop-hint">{t('dropHint')}</p></div>}
             <input ref={fileInput} type="file" accept={ACCEPT} hidden onChange={(event) => { acceptFile(event.target.files?.[0], 'photo'); event.target.value = ''; }} />
           </div>;

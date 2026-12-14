@@ -1,5 +1,6 @@
 import React from 'react';
 import { winkPresets } from './winkCore';
+import WinkSubjectEditor from './WinkSubjectEditor';
 
 const controls = [
   ['exposure', -0.4, 0.4], ['contrast', -0.25, 0.25],
@@ -14,20 +15,38 @@ const presetIcons = { natural: '☀', cream: '◡', lively: '✿', softglow: '�
 export default function WinkPanel({ t, photo, settings, setSettings, busy, workspace, progressView }) {
   const choose = (id) => setSettings((current) => ({ ...current, ...winkPresets[id], preset: id }));
   const set = (key, value) => setSettings((current) => ({ ...current, [key]: value, preset: 'custom' }));
-  const selectSubject = (event) => {
-    const image = event.currentTarget.querySelector('img');
-    if (!image?.naturalWidth) return;
-    const rect = image.getBoundingClientRect();
-    const scale = Math.min(rect.width / image.naturalWidth, rect.height / image.naturalHeight);
-    const width = image.naturalWidth * scale, height = image.naturalHeight * scale;
-    const left = rect.left + (rect.width - width) / 2, top = rect.top + (rect.height - height) / 2;
-    const x = (event.clientX - left) / width, y = (event.clientY - top) / height;
-    if (x < 0 || x > 1 || y < 0 || y > 1) return;
-    setSettings((current) => ({ ...current, subject: { x, y, radius: current.subject?.radius || 0.2 } }));
-  };
   const subject = settings.subject;
   return <div className="wink-layout">
     <div className="wink-main">{workspace}
+    </div>
+    <div className="wink-tools">
+      <section className="wink-card wink-squeeze-card" aria-labelledby="wink-squeeze-title">
+        <div className="wink-card-head"><span className="wink-card-icon" aria-hidden="true">⌑</span><div><h3 id="wink-squeeze-title">{t('winkSqueeze')}</h3><p>{t('winkSqueezeHelp')}</p></div></div>
+        <label className="wink-slider"><span>{t('winkWidth')} <strong>{Math.round(settings.squeeze * 100)}%</strong></span><input type="range" min="0.78" max="1" step="0.01" value={settings.squeeze} disabled={busy} onChange={(event) => setSettings((current) => ({ ...current, squeeze: Number(event.target.value) }))} /></label>
+        {settings.squeeze < 1 && photo && <div className="wink-squeeze-editor">
+          <WinkSubjectEditor {...{ t, photo, subject, busy }} onChange={setSettings} />
+          <div className="wink-squeeze-fields">
+            <p className="wink-small-note">{t('winkSubjectHelp')}</p>
+            {subject && <div className="wink-sliders wink-protection-sliders">
+              <label className="wink-slider"><span>{t('winkProtectWidth')} <strong>{Math.round((subject.rx ?? subject.radius ?? 0.2) * 100)}%</strong></span><input type="range" min="0.05" max="0.48" step="0.01" value={subject.rx ?? subject.radius ?? 0.2} disabled={busy} onChange={(event) => setSettings((current) => ({ ...current, subject: { ...current.subject, rx: Number(event.target.value) } }))} /></label>
+              <label className="wink-slider"><span>{t('winkProtectHeight')} <strong>{Math.round((subject.ry ?? subject.radius ?? 0.2) * 100)}%</strong></span><input type="range" min="0.05" max="0.48" step="0.01" value={subject.ry ?? subject.radius ?? 0.2} disabled={busy} onChange={(event) => setSettings((current) => ({ ...current, subject: { ...current.subject, ry: Number(event.target.value) } }))} /></label>
+              <label className="wink-slider"><span>{t('winkProtectRotate')} <strong>{subject.angle ?? 0}°</strong></span><input type="range" min="-180" max="180" step="1" value={subject.angle ?? 0} disabled={busy} onChange={(event) => setSettings((current) => ({ ...current, subject: { ...current.subject, angle: Number(event.target.value) } }))} /></label>
+            </div>}
+            <p className="wink-small-note">{t('winkSqueezeLimit')}</p>
+          </div>
+        </div>}
+      </section>
+      <section className="wink-card" aria-labelledby="wink-tune-title">
+        <div className="wink-card-head"><span className="wink-card-icon" aria-hidden="true">◐</span><div><h3 id="wink-tune-title">{t('winkTune')}</h3><p>{t('winkTuneHelp')}</p></div></div>
+        <div className="wink-sliders">{controls.map(([key, min, max]) => <label key={key} className="wink-slider"><span>{t('winkControl_' + key)} <strong>{Math.round(settings[key] * 100)}%</strong></span><input type="range" min={min} max={max} step="0.01" value={settings[key]} disabled={busy} onChange={(event) => set(key, Number(event.target.value))} /></label>)}</div>
+      </section>
+      <section className="wink-card wink-retouch-card" aria-labelledby="wink-retouch-title">
+        <div className="wink-card-head"><span className="wink-card-icon" aria-hidden="true">♡</span><div><h3 id="wink-retouch-title">{t('winkRetouchTitle')}</h3><p>{t('winkRetouchIntro')}</p></div></div>
+        <div className="wink-sliders">{portraitControls.map(([key, min, max]) => <label key={key} className="wink-slider"><span>{t('winkControl_' + key)} <strong>{Math.round((settings[key] || 0) * 100)}%</strong></span><input type="range" min={min} max={max} step="0.01" value={settings[key] || 0} disabled={busy} onChange={(event) => set(key, Number(event.target.value))} /></label>)}</div>
+        <p className="wink-small-note">{t('winkSkinNote')}</p>
+      </section>
+    </div>
+    <div className="wink-extras">
       <section className="wink-card wink-looks-card" aria-labelledby="wink-preset-title">
         <div className="wink-card-head"><span className="wink-card-icon" aria-hidden="true">✿</span><div><h3 id="wink-preset-title">{t('winkLooks')}</h3><p>{t('winkLooksHelp')}</p></div></div>
         {['portrait', 'scenery'].map((category) => <div className="wink-preset-group" key={category}>
@@ -45,30 +64,6 @@ export default function WinkPanel({ t, photo, settings, setSettings, busy, works
         {settings.squeeze < 1 && !subject && <small role="status">{t('winkPickFirst')}</small>}
         {progressView}
       </div>
-    </div>
-    <div className="wink-tools">
-      <section className="wink-card" aria-labelledby="wink-tune-title">
-        <div className="wink-card-head"><span className="wink-card-icon" aria-hidden="true">◐</span><div><h3 id="wink-tune-title">{t('winkTune')}</h3><p>{t('winkTuneHelp')}</p></div></div>
-        <div className="wink-sliders">{controls.map(([key, min, max]) => <label key={key} className="wink-slider"><span>{t('winkControl_' + key)} <strong>{Math.round(settings[key] * 100)}%</strong></span><input type="range" min={min} max={max} step="0.01" value={settings[key]} disabled={busy} onChange={(event) => set(key, Number(event.target.value))} /></label>)}</div>
-      </section>
-      <section className="wink-card wink-retouch-card" aria-labelledby="wink-retouch-title">
-        <div className="wink-card-head"><span className="wink-card-icon" aria-hidden="true">♡</span><div><h3 id="wink-retouch-title">{t('winkRetouchTitle')}</h3><p>{t('winkRetouchIntro')}</p></div></div>
-        <div className="wink-sliders">{portraitControls.map(([key, min, max]) => <label key={key} className="wink-slider"><span>{t('winkControl_' + key)} <strong>{Math.round((settings[key] || 0) * 100)}%</strong></span><input type="range" min={min} max={max} step="0.01" value={settings[key] || 0} disabled={busy} onChange={(event) => set(key, Number(event.target.value))} /></label>)}</div>
-        <p className="wink-small-note">{t('winkSkinNote')}</p>
-      </section>
-      <section className="wink-card" aria-labelledby="wink-squeeze-title">
-        <div className="wink-card-head"><span className="wink-card-icon" aria-hidden="true">⌑</span><div><h3 id="wink-squeeze-title">{t('winkSqueeze')}</h3><p>{t('winkSqueezeHelp')}</p></div></div>
-        <label className="wink-slider"><span>{t('winkWidth')} <strong>{Math.round(settings.squeeze * 100)}%</strong></span><input type="range" min="0.78" max="1" step="0.01" value={settings.squeeze} disabled={busy} onChange={(event) => setSettings((current) => ({ ...current, squeeze: Number(event.target.value) }))} /></label>
-        {settings.squeeze < 1 && photo && <>
-          <p className="wink-small-note">{t('winkSubjectHelp')}</p>
-          <button type="button" className="wink-subject-picker" aria-label={t('winkSubjectHelp')} onClick={selectSubject} disabled={busy}>
-            <img src={photo.url} alt="" />
-            {subject && <svg viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true"><ellipse cx={subject.x * 1000} cy={subject.y * 1000} rx={subject.radius * 1000} ry={subject.radius * 1000} /></svg>}
-          </button>
-          {subject && <label className="wink-slider"><span>{t('winkProtectSize')} <strong>{Math.round(subject.radius * 100)}%</strong></span><input type="range" min="0.1" max="0.32" step="0.01" value={subject.radius} disabled={busy} onChange={(event) => setSettings((current) => ({ ...current, subject: { ...current.subject, radius: Number(event.target.value) } }))} /></label>}
-          <p className="wink-small-note">{t('winkSqueezeLimit')}</p>
-        </>}
-      </section>
     </div>
   </div>;
 }

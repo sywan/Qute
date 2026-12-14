@@ -39,3 +39,25 @@ test('smart squeeze keeps a protected subject and reduces only width', async () 
     assert.equal(protectedPixels, 4);
   } finally { globalThis.requestAnimationFrame = original; }
 });
+
+test('smart squeeze uses separate protection axes and rotation', async () => {
+  const width = 20, height = 20;
+  const data = new Uint8ClampedArray(width * height * 4);
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+    const p = (y * width + x) * 4;
+    data[p] = data[p + 1] = data[p + 2] = 30;
+    data[p + 3] = x + 1; // Tracks which column each seam removes without changing its energy.
+  }
+  const original = globalThis.requestAnimationFrame;
+  globalThis.requestAnimationFrame = (callback) => setTimeout(callback, 0);
+  try {
+    const image = { width, height, data };
+    const vertical = await contentAwareShrink(image, 0.95, { x: 0, y: 0.5, rx: 0.05, ry: 0.5, angle: 0 });
+    const small = await contentAwareShrink(image, 0.95, { x: 0, y: 0.5, rx: 0.05, ry: 0.05, angle: 0 });
+    const rotated = await contentAwareShrink(image, 0.95, { x: 0, y: 0.5, rx: 0.05, ry: 0.5, angle: 90 });
+    const retainedFirstColumn = (output) => [...output.data].filter((_, index) => index % 4 === 3 && output.data[index] === 1).length;
+    assert.equal(retainedFirstColumn(vertical), height);
+    assert.ok(retainedFirstColumn(small) < height);
+    assert.notDeepEqual([...vertical.data], [...rotated.data]);
+  } finally { globalThis.requestAnimationFrame = original; }
+});
