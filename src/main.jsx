@@ -67,6 +67,20 @@ function App() {
   const referenceRef = useRef(null);
   const resultRef = useRef(null);
   const winkPreviewRef = useRef(null);
+  const studioRef = useRef(null);
+  const modeTabsRef = useRef(null);
+
+  useEffect(() => {
+    const tabs = modeTabsRef.current;
+    const studio = studioRef.current;
+    if (!tabs || !studio) return undefined;
+    const updateHeight = () => studio.style.setProperty('--studio-tabs-height', `${Math.ceil(tabs.getBoundingClientRect().height) + 8}px`);
+    updateHeight();
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(updateHeight);
+    observer?.observe(tabs);
+    window.addEventListener('resize', updateHeight);
+    return () => { observer?.disconnect(); window.removeEventListener('resize', updateHeight); };
+  }, []);
 
   useEffect(() => {
     document.documentElement.lang = language === 'zh-TW' ? 'zh-Hant' : 'en';
@@ -426,7 +440,14 @@ function App() {
   const winkPreviewImage = winkPreview && photo && winkPreview.photoURL === photo.url ? winkPreview.url : null;
   const winkNeedsFace = ['skin', 'wrinkles', 'eyeLines', 'forehead', 'smileLines', 'spots'].some((key) => (winkSettings[key] || 0) > 0);
   const serverMode = mode === 'style' && engineById(settings.engine)?.kind === 'server';
-  const chooseMode = (next) => { if (busy || mode === next) return; if (cameraOpen) stopCamera(); setMode(next); clearResult(); setStatusKey(''); setRunError(null); };
+  const chooseMode = (next) => {
+    if (busy || mode === next) return;
+    if (cameraOpen) stopCamera();
+    setMode(next); clearResult(); setStatusKey(''); setRunError(null);
+    requestAnimationFrame(() => {
+      if (studioRef.current) window.scrollTo({ top: window.scrollY + studioRef.current.getBoundingClientRect().top + 54, behavior: 'auto' });
+    });
+  };
   const secs = (ms) => (ms / 1000).toFixed(ms < 10000 ? 1 : 0);
   const statusText = statusKey ? t(statusKey).replace('{format}', (formatHint || '?').toUpperCase()) : '';
   const isDone = statusKey.startsWith('done');
@@ -488,9 +509,9 @@ function App() {
           <a className="why-link" href="#why">{t('whyLink')} ↓</a>
         </div>
       </section>
-      <section className="studio" aria-labelledby="studio-title">
+      <section ref={studioRef} className={'studio' + (photo && !cameraOpen ? ' has-photo' : '')} aria-labelledby="studio-title">
         <div className="section-heading"><span className="step-badge">01</span><div><p className="eyebrow">THE STUDIO</p><h2 id="studio-title">{mode === 'wink' ? t('winkName') : t('studio')}</h2></div></div>
-        <div className="studio-mode-tabs" role="tablist" aria-label={t('studioMode')}>
+        <div ref={modeTabsRef} className="studio-mode-tabs" role="tablist" aria-label={t('studioMode')}>
           <button type="button" role="tab" aria-selected={mode === 'style'} className={mode === 'style' ? 'active' : ''} disabled={busy} onClick={() => chooseMode('style')}><span aria-hidden="true">✦</span><strong>{t('studioStyle')}</strong><small>{t('studioStyleDesc')}</small></button>
           <button type="button" role="tab" aria-selected={mode === 'wink'} className={mode === 'wink' ? 'active' : ''} disabled={busy} onClick={() => chooseMode('wink')}><span aria-hidden="true">✿</span><strong>{t('winkName')}</strong><small>{t('winkTagline')}</small></button>
         </div>

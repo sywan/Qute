@@ -181,3 +181,26 @@ details.advanced-panel summary{display:flex;align-items:center;gap:10px}
   .wink-layout .wink-preview-state{font-size:10px}
   .wink-tools{gap:8px}.wink-tools .wink-card{padding:10px 11px}.wink-tools .wink-card-head{margin-bottom:5px}
 }
+
+/* Keep the mode switch and the image pair in view while editing either mode. */
+.studio .studio-mode-tabs{position:sticky;top:0;z-index:20;box-shadow:0 5px 12px #53415b0c}
+.studio.has-photo .style-workspace,.studio.has-photo .wink-main{position:sticky;top:var(--studio-tabs-height,84px);z-index:9;align-self:start;min-width:0}
+.style-workspace{min-width:0;align-self:start}.style-workspace .workspace{grid-area:auto;position:static}
+.studio.has-photo .workspace{min-height:0}
+.studio.has-photo .preview-panels img,.studio.has-photo .result-placeholder{height:clamp(120px,calc(100vh - var(--studio-tabs-height,84px) - 190px),560px);min-height:0;max-height:none;aspect-ratio:auto}
+@media(max-width:700px){
+  .studio.has-photo .style-workspace,.studio.has-photo .wink-main{background:#fff;padding-bottom:4px}
+  .studio.has-photo .workspace{border-radius:12px;box-shadow:0 8px 22px #55415c18}
+  .studio.has-photo .workspace-bar{padding:7px 11px;font-size:11px}
+  .studio.has-photo .preview-state{padding:7px}
+  .studio.has-photo .preview-panels{grid-template-columns:70px minmax(0,1fr);gap:7px;align-items:start}
+  .studio.has-photo .preview-panels figcaption{font-size:10px;margin-bottom:4px}
+  .studio.has-photo .preview-panels figure:first-child img{height:75px;min-height:0;max-height:none;aspect-ratio:1;object-fit:cover}
+  .studio.has-photo .preview-panels figure:last-child img,.studio.has-photo .result-placeholder{height:clamp(110px,20vh,180px);min-height:0;max-height:none;aspect-ratio:auto;object-fit:contain}
+  .studio.has-photo .preview-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin-top:7px}
+  .studio.has-photo .preview-actions .button{min-height:31px;padding:5px 7px;font-size:11px;gap:4px}
+}
+@media(max-height:550px) and (max-width:700px){
+  .studio.has-photo .preview-panels figure:last-child img,.studio.has-photo .result-placeholder{height:100px}
+  .studio.has-photo .preview-panels figure:first-child img{height:64px}
+}

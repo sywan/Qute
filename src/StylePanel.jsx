@@ -163,19 +163,18 @@ export default function StylePanel(props) {
     <div className="style-hint">{engine?.kind === 'server' ? t('serverNotice') : t('aiNotice')}</div>
   </section>;
 
-  // Wide: photo + transform | goal + reference | advanced.  Medium: photo + transform | goal +
-  // reference, then advanced across the full width.  Narrow: one column in working order.
+  // Keep the preview as its own grid item, so it can remain visible while every control scrolls.
   if (wide) return <div className="studio-grid layout-wide">
-    <div className="col">{workspace}{actionSection}</div>
-    <div className="col">{goalsSection}{referenceSection}{beautySection}</div>
+    <div className="style-workspace">{workspace}</div>
+    <div className="col">{goalsSection}{referenceSection}{beautySection}{actionSection}</div>
     <div className="col">{advancedPanel}</div>
   </div>;
   if (medium) return <div className="studio-grid layout-medium">
-    <div className="col">{workspace}{actionSection}</div>
-    <div className="col">{goalsSection}{referenceSection}{beautySection}</div>
-    <div className="col span-all">{advancedPanel}</div>
+    <div className="style-workspace">{workspace}</div>
+    <div className="col">{goalsSection}{referenceSection}{beautySection}{actionSection}{advancedPanel}</div>
   </div>;
   return <div className="studio-grid layout-narrow">
-    <div className="col">{workspace}{goalsSection}{referenceSection}{beautySection}{actionSection}{advancedPanel}</div>
+    <div className="style-workspace">{workspace}</div>
+    <div className="col">{goalsSection}{referenceSection}{beautySection}{actionSection}{advancedPanel}</div>
   </div>;
 }
