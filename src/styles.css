@@ -146,7 +146,6 @@ details.advanced-panel summary{display:flex;align-items:center;gap:10px}
 .studio-mode-tabs strong{font-size:15px}.studio-mode-tabs small{font-size:12px;color:#9a8d99;margin-top:2px}
 .wink-layout{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(310px,1fr);gap:18px;align-items:start}
 .wink-main{display:grid;gap:14px;min-width:0}.wink-tools{display:grid;gap:10px;min-width:0}
-.wink-extras{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(310px,1fr);gap:18px;align-items:start}
 .wink-main .workspace{grid-area:auto}.wink-looks-card{min-width:0}
 .wink-card,.wink-action{background:#fff;border:1px solid #eee6ea;border-radius:16px;padding:14px 16px;box-shadow:0 8px 25px #53415b0a}
 .wink-card-head{display:flex;align-items:center;gap:9px;margin-bottom:10px}.wink-card-head h3{margin:0;font-size:17px;color:#382e40}.wink-card-head p{margin:2px 0 0;font-size:12px;color:#8b8089;line-height:1.4}
@@ -166,7 +165,6 @@ details.advanced-panel summary{display:flex;align-items:center;gap:10px}
 @media(max-width:900px){.wink-layout{grid-template-columns:1fr}.wink-tools{grid-template-columns:repeat(2,minmax(0,1fr))}.wink-presets{grid-template-columns:repeat(6,minmax(0,1fr))}}
 @media(max-width:600px){.studio-mode-tabs button{padding:10px;grid-template-columns:1fr}.studio-mode-tabs button>span{display:none}.studio-mode-tabs strong{font-size:14px}.studio-mode-tabs small{font-size:11px}.wink-tools{grid-template-columns:1fr}.wink-card,.wink-action{padding:13px}.wink-presets{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.wink-slider input{height:32px}}
 @media(max-width:600px){.edit-history{align-items:flex-start;flex-direction:column;gap:7px}.edit-history .button{min-height:38px}}
-@media(max-width:900px){.wink-extras{grid-template-columns:1fr}}
 @media(max-width:600px){
   .wink-layout{gap:9px}.wink-main{position:sticky;top:env(safe-area-inset-top,0px);z-index:8;background:#fff;padding-bottom:4px}
   .wink-main .workspace{min-height:0;border-radius:12px;box-shadow:0 8px 22px #55415c18}
@@ -204,3 +202,32 @@ details.advanced-panel summary{display:flex;align-items:center;gap:10px}
   .studio.has-photo .preview-panels figure:last-child img,.studio.has-photo .result-placeholder{height:100px}
   .studio.has-photo .preview-panels figure:first-child img{height:64px}
 }
+
+/* Desktop quick choices sit with the photos; small screens keep only the photo dock sticky. */
+.reference-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}.reference-nav{display:none;gap:3px}
+.reference-nav button{width:25px;height:25px;padding:0;border:1px solid #e5dce7;border-radius:7px;background:#fff;color:#806596;font-size:21px;line-height:1}
+@media(min-width:901px){
+  .wink-main{gap:8px}
+  .studio.has-photo .wink-main .preview-panels img,.studio.has-photo .wink-main .result-placeholder{height:clamp(140px,calc(100vh - var(--studio-tabs-height,84px) - 360px),450px)}
+  .wink-main .preview-actions{margin-top:8px;gap:5px}.wink-main .preview-actions .button{min-height:34px;padding:7px 9px;font-size:12px;gap:5px}
+  .wink-main .wink-looks-card{padding:8px 11px}.wink-main .wink-card-head{margin-bottom:2px}.wink-main .wink-card-head h3{font-size:14px}.wink-main .wink-card-head p{font-size:11px}
+  .wink-main .wink-card-icon{width:24px;height:24px;font-size:15px}.wink-main .wink-preset-group h4{margin:4px 0 3px;font-size:11px}
+  .wink-main .wink-presets{grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+  .wink-main .wink-preset{display:flex;align-items:center;gap:4px;padding:3px;min-height:30px;border-radius:8px}
+  .wink-main .wink-preset-art{width:23px;height:23px;flex:none;border-radius:5px;font-size:14px}.wink-main .wink-preset strong{margin:0;font-size:10px}
+}
+@media(min-width:1000px){
+  .style-workspace{display:grid;gap:8px}
+  .studio.has-photo .style-workspace .preview-panels img,.studio.has-photo .style-workspace .result-placeholder{height:clamp(140px,calc(100vh - var(--studio-tabs-height,84px) - 360px),450px)}
+  .style-workspace .preview-actions{margin-top:8px;gap:5px}.style-workspace .preview-actions .button{min-height:34px;padding:7px 9px;font-size:12px;gap:5px}
+  .style-workspace .reference-panel{min-width:0;max-height:180px;overflow-y:auto;overscroll-behavior:contain;padding:8px 10px;background:#fff;border:1px solid #eee6ea;border-radius:12px}
+  .style-workspace .reference-heading .panel-subtitle{margin:0 0 5px;font-size:13px}.style-workspace .reference-nav{display:flex}
+  .style-workspace .art-grid{display:flex;gap:5px;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;padding-bottom:3px}
+  .style-workspace .art-tile{flex:0 0 64px}.style-workspace .art-thumb{height:39px;aspect-ratio:1}.style-workspace .art-name{font-size:9px;min-height:0;white-space:nowrap;text-overflow:ellipsis;display:block}
+  .style-workspace .art-caption{font-size:10px;margin-top:4px}
+}
+@media(max-width:900px){
+  .wink-main{display:contents}
+  .studio.has-photo .wink-main .workspace{position:sticky;top:var(--studio-tabs-height,84px);z-index:9;align-self:start}
+}
+@media(max-width:600px){.wink-main .wink-presets{grid-template-columns:repeat(3,minmax(0,1fr))}}

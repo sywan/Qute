@@ -18,6 +18,18 @@ export default function WinkPanel({ t, photo, settings, setSettings, busy, works
   const subject = settings.subject;
   return <div className="wink-layout">
     <div className="wink-main">{workspace}
+      <section className="wink-card wink-looks-card" aria-labelledby="wink-preset-title">
+        <div className="wink-card-head"><span className="wink-card-icon" aria-hidden="true">✿</span><div><h3 id="wink-preset-title">{t('winkLooks')}</h3><p>{t('winkLooksHelp')}</p></div></div>
+        {['portrait', 'scenery'].map((category) => <div className="wink-preset-group" key={category}>
+          <h4>{t('winkCategory_' + category)}</h4>
+          <div className="wink-presets">{Object.entries(winkPresets).filter(([, preset]) => preset.category === category).map(([id]) =>
+            <button type="button" key={id} aria-pressed={settings.preset === id} className={'wink-preset' + (settings.preset === id ? ' selected' : '')} onClick={() => choose(id)} disabled={busy}>
+              <span className={'wink-preset-art wink-art-' + id} aria-hidden="true">{presetIcons[id]}</span>
+              <strong>{t('winkPreset_' + id)}</strong>
+            </button>)}
+          </div>
+        </div>)}
+      </section>
     </div>
     <div className="wink-tools">
       <section className="wink-card wink-squeeze-card" aria-labelledby="wink-squeeze-title">
@@ -44,20 +56,6 @@ export default function WinkPanel({ t, photo, settings, setSettings, busy, works
         <div className="wink-card-head"><span className="wink-card-icon" aria-hidden="true">♡</span><div><h3 id="wink-retouch-title">{t('winkRetouchTitle')}</h3><p>{t('winkRetouchIntro')}</p></div></div>
         <div className="wink-sliders">{portraitControls.map(([key, min, max]) => <label key={key} className="wink-slider"><span>{t('winkControl_' + key)} <strong>{Math.round((settings[key] || 0) * 100)}%</strong></span><input type="range" min={min} max={max} step="0.01" value={settings[key] || 0} disabled={busy} onChange={(event) => set(key, Number(event.target.value))} /></label>)}</div>
         <p className="wink-small-note">{t('winkSkinNote')}</p>
-      </section>
-    </div>
-    <div className="wink-extras">
-      <section className="wink-card wink-looks-card" aria-labelledby="wink-preset-title">
-        <div className="wink-card-head"><span className="wink-card-icon" aria-hidden="true">✿</span><div><h3 id="wink-preset-title">{t('winkLooks')}</h3><p>{t('winkLooksHelp')}</p></div></div>
-        {['portrait', 'scenery'].map((category) => <div className="wink-preset-group" key={category}>
-          <h4>{t('winkCategory_' + category)}</h4>
-          <div className="wink-presets">{Object.entries(winkPresets).filter(([, preset]) => preset.category === category).map(([id]) =>
-            <button type="button" key={id} aria-pressed={settings.preset === id} className={'wink-preset' + (settings.preset === id ? ' selected' : '')} onClick={() => choose(id)} disabled={busy}>
-              <span className={'wink-preset-art wink-art-' + id} aria-hidden="true">{presetIcons[id]}</span>
-              <strong>{t('winkPreset_' + id)}</strong>
-            </button>)}
-          </div>
-        </div>)}
       </section>
       <div className="wink-action">
         <p>{t('winkLiveHelp')}</p>

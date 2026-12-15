@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { allEngines, defaultCustomParams, engineById, engineDescription, engineLabel, goals, localized } from './engines/registry';
 import { describePipeline, formatStep } from './engines/summary';
 
@@ -42,6 +42,7 @@ export default function StylePanel(props) {
   const setBeauty = (key) => (value) => updateSettings({ beauty: { ...settings.beauty, [key]: value } });
   const serverAvailable = (id) => serverEngines.includes(id);
   const selectedArt = styles.find((item) => item.id === styleId && item.title);
+  const referenceStripRef = useRef(null);
   const label = (id) => engineLabel(t, id, language);
   const chooseEngine = (id) => {
     const next = engineById(id);
@@ -118,8 +119,8 @@ export default function StylePanel(props) {
 
   </section>;
   const referenceSection = <section className="panel reference-panel">
-    <h3 className="panel-subtitle">{t('referenceOptional')}</h3>
-    <div className="art-grid" role="radiogroup" aria-label={t('referenceOptional')}>
+    <div className="reference-heading"><h3 className="panel-subtitle">{t('referenceOptional')}</h3><div className="reference-nav"><button type="button" aria-label={t('referencePrev')} onClick={() => referenceStripRef.current?.scrollBy({ left: -300, behavior: 'smooth' })}>‹</button><button type="button" aria-label={t('referenceNext')} onClick={() => referenceStripRef.current?.scrollBy({ left: 300, behavior: 'smooth' })}>›</button></div></div>
+    <div ref={referenceStripRef} className="art-grid" role="radiogroup" aria-label={t('referenceOptional')}>
       {styles.map((item) => {
         const special = !item.title;
         const name = special ? t(item.label) : localized(item.title, language);
@@ -165,13 +166,13 @@ export default function StylePanel(props) {
 
   // Keep the preview as its own grid item, so it can remain visible while every control scrolls.
   if (wide) return <div className="studio-grid layout-wide">
-    <div className="style-workspace">{workspace}</div>
-    <div className="col">{goalsSection}{referenceSection}{beautySection}{actionSection}</div>
+    <div className="style-workspace">{workspace}{referenceSection}</div>
+    <div className="col">{goalsSection}{beautySection}{actionSection}</div>
     <div className="col">{advancedPanel}</div>
   </div>;
   if (medium) return <div className="studio-grid layout-medium">
-    <div className="style-workspace">{workspace}</div>
-    <div className="col">{goalsSection}{referenceSection}{beautySection}{actionSection}{advancedPanel}</div>
+    <div className="style-workspace">{workspace}{referenceSection}</div>
+    <div className="col">{goalsSection}{beautySection}{actionSection}{advancedPanel}</div>
   </div>;
   return <div className="studio-grid layout-narrow">
     <div className="style-workspace">{workspace}</div>
