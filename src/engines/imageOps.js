@@ -42,6 +42,7 @@ export function planChibiWarp(faces, params, width, height) {
   const chin = clamp(params.chin ?? 0, 0, 1);
   const body = clamp(params.body ?? 0, 0, 1);
   const lips = clamp(params.lips ?? 0, 0, 1); // beauty: fuller lips
+  const nose = clamp(params.nose ?? 0, 0, 1);
   const hair = clamp(params.hair ?? 0, 0, 1);
   const cheeks = clamp(params.cheeks ?? 0, 0, 1);
   const headBulges = [], featureBulges = [], fields = [];
@@ -49,7 +50,7 @@ export function planChibiWarp(faces, params, width, height) {
   const centers = faces.map((f) => [f.x, f.y - f.h * 0.12]);
   faces.forEach((f, i) => {
     const size = Math.max(f.w, f.h);
-    const [re, le, , rm, lm] = f.landmarks;
+    const [re, le, noseTip, rm, lm] = f.landmarks;
     const eyeDist = Math.hypot(le[0] - re[0], le[1] - re[1]) || size * 0.4;
     if (head > 0) {
       const [cx, cy] = centers[i];
@@ -67,6 +68,7 @@ export function planChibiWarp(faces, params, width, height) {
       if (amount > 0.005) headBulges.push({ x: cx, y: cy, r, amount });
     }
     if (eyes > 0) for (const e of [re, le]) featureBulges.push({ x: e[0], y: e[1], r: eyeDist * 0.5, amount: 0.38 * eyes });
+    if (nose > 0 && noseTip) featureBulges.push({ x: noseTip[0], y: noseTip[1], r: eyeDist * 0.42, amount: -0.16 * nose });
     if (lips > 0) {
       const mouthW = Math.hypot(lm[0] - rm[0], lm[1] - rm[1]) || size * 0.35;
       featureBulges.push({ x: (rm[0] + lm[0]) / 2, y: (rm[1] + lm[1]) / 2 + mouthW * 0.08, r: mouthW * 0.75, amount: 0.25 * lips });

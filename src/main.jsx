@@ -9,6 +9,7 @@ import { describePipeline } from './engines/summary';
 import StylePanel from './StylePanel';
 import WinkPanel from './WinkPanel';
 import { defaultWink, prepareWinkPreview, renderWinkPreview, runWink } from './wink';
+import { shapeKeys } from './winkShape';
 import { emptyHistory, rememberEdit, redoEdit, undoEdit } from './editHistory';
 import { ACCEPT, normalizeImageFile } from './imageDecode';
 import { artworkImage, artworkThumb, artworks } from './artworks';
@@ -128,7 +129,7 @@ function App() {
         if (!active) { URL.revokeObjectURL(url); return; }
         const previous = winkPreviewRef.current;
         winkPreviewRef.current = url;
-        setWinkPreview({ url, blob: output.blob, photoURL: photo.url, key: JSON.stringify(winkSettings) });
+        setWinkPreview({ url, blob: output.blob, photoURL: photo.url, key: JSON.stringify(winkSettings), legsSkipped: output.legsSkipped });
         setPreviewStatus('ready');
         if (previous) setTimeout(() => URL.revokeObjectURL(previous), 1000);
       } catch (error) {
@@ -322,7 +323,7 @@ function App() {
       const run = { id: runRef.current.id + 1, controller };
       runRef.current = run;
       const startedAt = Date.now();
-      const portraitRetouch = ['skin', 'wrinkles', 'eyeLines', 'forehead', 'smileLines', 'spots'].some((key) => (winkSettings[key] || 0) > 0);
+      const portraitRetouch = [...shapeKeys, 'skin', 'wrinkles', 'eyeLines', 'forehead', 'smileLines', 'spots'].some((key) => (winkSettings[key] || 0) > 0);
       const steps = ['winkReading', ...(portraitRetouch ? ['winkPortraitStep'] : []), 'winkToneStep', ...(winkSettings.squeeze < 1 ? ['winkSqueezeStep'] : []), 'winkExportStep'];
       setRunError(null); setPhase('generating'); setStatusKey(''); setNow(startedAt);
       setProgress({ key: steps[0], index: 0, total: steps.length, steps, startedAt, stepAt: startedAt, engineKind: 'browser' });
@@ -337,7 +338,7 @@ function App() {
         setResult({ url, blob: output.blob });
         setResultMeta({ engine: 'wink', width: output.width, height: output.height });
         setLastRunMs(Date.now() - startedAt);
-        setStatusKey(output.skinSkipped ? 'doneWinkNoFace' : 'doneWink');
+        setStatusKey(output.skinSkipped ? 'doneWinkNoFace' : output.legsSkipped ? 'doneWinkLegsSkipped' : 'doneWink');
         return { url, blob: output.blob };
       } catch (error) {
         if (runRef.current !== run) return;
@@ -438,7 +439,7 @@ function App() {
   const busy = phase !== 'idle';
   const winkPreviewReady = mode === 'wink' && winkPreview?.photoURL === photo?.url && winkPreview?.key === JSON.stringify(winkSettings);
   const winkPreviewImage = winkPreview && photo && winkPreview.photoURL === photo.url ? winkPreview.url : null;
-  const winkNeedsFace = ['skin', 'wrinkles', 'eyeLines', 'forehead', 'smileLines', 'spots'].some((key) => (winkSettings[key] || 0) > 0);
+  const winkNeedsFace = [...shapeKeys, 'skin', 'wrinkles', 'eyeLines', 'forehead', 'smileLines', 'spots'].some((key) => (winkSettings[key] || 0) > 0);
   const serverMode = mode === 'style' && engineById(settings.engine)?.kind === 'server';
   const chooseMode = (next) => {
     if (busy || mode === next) return;
@@ -519,7 +520,7 @@ function App() {
           <span>{mode === 'wink' ? t('winkLiveShort') : t('styleHistoryHelp')}</span>
           <div><button type="button" className="button button-light" onClick={undo} disabled={busy || !(mode === 'wink' ? winkHistory.past.length : styleHistory.past.length)}>{t('undoEdit')} ↶</button><button type="button" className="button button-light" onClick={redo} disabled={busy || !(mode === 'wink' ? winkHistory.future.length : styleHistory.future.length)}>{t('redoEdit')} ↷</button><button type="button" className="button button-light" onClick={resetEdits} disabled={busy}>{t('resetEdits')}</button></div>
         </div>
-          {mode === 'style' ? <StylePanel {...{ t, language, busy, goal, chooseGoal, settings, updateSettings, styles, styleId, chooseReference, reference, referenceInput, referenceDragging, setReferenceDragging, acceptFile, serverURL, setServerURL, connectServer, serverEngines, serverState, generate, photo, result, progressView }} workspace={workspace} /> : <WinkPanel {...{ t, photo, busy, progressView }} settings={winkSettings} setSettings={changeWink} workspace={workspace} />}
+          {mode === 'style' ? <StylePanel {...{ t, language, busy, goal, chooseGoal, settings, updateSettings, styles, styleId, chooseReference, reference, referenceInput, referenceDragging, setReferenceDragging, acceptFile, serverURL, setServerURL, connectServer, serverEngines, serverState, generate, photo, result, progressView }} workspace={workspace} /> : <WinkPanel {...{ t, photo, busy, progressView }} settings={winkSettings} setSettings={changeWink} workspace={workspace} legPreviewSkipped={winkPreviewReady && winkPreview?.legsSkipped} />}
           <input ref={referenceInput} type="file" accept={ACCEPT} hidden onChange={(event) => { acceptFile(event.target.files?.[0], 'reference'); event.target.value = ''; }} />
       </section>
       <section className="explain">{mode === 'style' ? <><p>{t('artistNotice')}</p><p>{t('modelSource')}</p></> : <p>{t('winkExplain')}</p>}</section>

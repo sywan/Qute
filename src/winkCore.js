@@ -15,7 +15,8 @@ export const winkPresets = {
   mist: { category: 'scenery', exposure: 0.11, contrast: -0.13, warmth: -0.03, vibrance: -0.11, skin: 0, wrinkles: 0, eyeLines: 0, forehead: 0, smileLines: 0, spots: 0 }
 };
 
-export const defaultWink = { ...winkPresets.natural, preset: 'natural', squeeze: 1, subject: null };
+export const defaultWink = { ...winkPresets.natural, preset: 'natural', squeeze: 1, subject: null,
+  part: 0, hairDensity: 0, hairPuff: 0, eyes: 0, nose: 0, chin: 0, fullerLips: 0, lipTint: 0, legs: 0, legStart: 0.55 };
 
 // Deliberately restrained global adjustments. No face geometry or lip paint is applied.
 export function applyWinkTone(image, settings) {

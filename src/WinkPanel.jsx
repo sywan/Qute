@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { winkPresets } from './winkCore';
 import WinkSubjectEditor from './WinkSubjectEditor';
 
@@ -10,9 +10,14 @@ const portraitControls = [
   ['skin', 0, 0.35], ['wrinkles', 0, 1], ['eyeLines', 0, 1],
   ['forehead', 0, 1], ['smileLines', 0, 1], ['spots', 0, 1]
 ];
+const shapeControls = [
+  ['part', 0, 1], ['hairDensity', 0, 1], ['hairPuff', 0, 1], ['eyes', 0, 1], ['nose', 0, 1],
+  ['chin', 0, 1], ['fullerLips', 0, 1], ['lipTint', 0, 1], ['legs', 0, 1]
+];
 const presetIcons = { natural: '☀', cream: '◡', lively: '✿', softglow: '✧', clear: '◌', warmface: '♡', daylight: '◒', sunset: '✳', bluehour: '☾', forest: '♣', coast: '≋', mist: '☁' };
 
-export default function WinkPanel({ t, photo, settings, setSettings, busy, workspace, progressView }) {
+export default function WinkPanel({ t, photo, settings, setSettings, busy, workspace, progressView, legPreviewSkipped }) {
+  const [activeTab, setActiveTab] = useState('shape');
   const choose = (id) => setSettings((current) => ({ ...current, ...winkPresets[id], preset: id }));
   const set = (key, value) => setSettings((current) => ({ ...current, [key]: value, preset: 'custom' }));
   const subject = settings.subject;
@@ -32,6 +37,11 @@ export default function WinkPanel({ t, photo, settings, setSettings, busy, works
       </section>
     </div>
     <div className="wink-tools">
+      <div className="wink-control-tabs" role="group" aria-label={t('winkControls')}>
+        {['shape', 'tone', 'skin', 'frame'].map((tab) => <button type="button" key={tab} aria-pressed={activeTab === tab} aria-controls="wink-control-panel" className={activeTab === tab ? 'active' : ''} onClick={() => setActiveTab(tab)}>{t('winkTab_' + tab)}</button>)}
+      </div>
+      <div id="wink-control-panel" className="wink-control-panel" role="region" aria-label={t('winkTab_' + activeTab)}>
+      {activeTab === 'frame' && <>
       <section className="wink-card wink-squeeze-card" aria-labelledby="wink-squeeze-title">
         <div className="wink-card-head"><span className="wink-card-icon" aria-hidden="true">⌑</span><div><h3 id="wink-squeeze-title">{t('winkSqueeze')}</h3><p>{t('winkSqueezeHelp')}</p></div></div>
         <label className="wink-slider"><span>{t('winkWidth')} <strong>{Math.round(settings.squeeze * 100)}%</strong></span><input type="range" min="0.78" max="1" step="0.01" value={settings.squeeze} disabled={busy} onChange={(event) => setSettings((current) => ({ ...current, squeeze: Number(event.target.value) }))} /></label>
@@ -48,15 +58,28 @@ export default function WinkPanel({ t, photo, settings, setSettings, busy, works
           </div>
         </div>}
       </section>
+      </>}
+      {activeTab === 'tone' && <>
       <section className="wink-card" aria-labelledby="wink-tune-title">
         <div className="wink-card-head"><span className="wink-card-icon" aria-hidden="true">◐</span><div><h3 id="wink-tune-title">{t('winkTune')}</h3><p>{t('winkTuneHelp')}</p></div></div>
         <div className="wink-sliders">{controls.map(([key, min, max]) => <label key={key} className="wink-slider"><span>{t('winkControl_' + key)} <strong>{Math.round(settings[key] * 100)}%</strong></span><input type="range" min={min} max={max} step="0.01" value={settings[key]} disabled={busy} onChange={(event) => set(key, Number(event.target.value))} /></label>)}</div>
       </section>
+      </>}
+      {activeTab === 'skin' && <>
       <section className="wink-card wink-retouch-card" aria-labelledby="wink-retouch-title">
         <div className="wink-card-head"><span className="wink-card-icon" aria-hidden="true">♡</span><div><h3 id="wink-retouch-title">{t('winkRetouchTitle')}</h3><p>{t('winkRetouchIntro')}</p></div></div>
         <div className="wink-sliders">{portraitControls.map(([key, min, max]) => <label key={key} className="wink-slider"><span>{t('winkControl_' + key)} <strong>{Math.round((settings[key] || 0) * 100)}%</strong></span><input type="range" min={min} max={max} step="0.01" value={settings[key] || 0} disabled={busy} onChange={(event) => set(key, Number(event.target.value))} /></label>)}</div>
         <p className="wink-small-note">{t('winkSkinNote')}</p>
       </section>
+      </>}
+      {activeTab === 'shape' && <section className="wink-card wink-shape-card" aria-labelledby="wink-shape-title">
+        <div className="wink-card-head"><span className="wink-card-icon" aria-hidden="true">◇</span><div><h3 id="wink-shape-title">{t('winkShapeTitle')}</h3><p>{t('winkShapeIntro')}</p></div></div>
+        <div className="wink-sliders">{shapeControls.map(([key, min, max]) => <label key={key} className="wink-slider"><span>{t('winkControl_' + key)} <strong>{Math.round((settings[key] || 0) * 100)}%</strong></span><input type="range" min={min} max={max} step="0.01" value={settings[key] || 0} disabled={busy} onChange={(event) => set(key, Number(event.target.value))} /></label>)}</div>
+        {settings.legs > 0 && <label className="wink-slider wink-leg-start"><span>{t('winkLegStart')} <strong>{Math.round((settings.legStart ?? .55) * 100)}%</strong></span><input type="range" min="0.35" max="0.72" step="0.01" value={settings.legStart ?? .55} disabled={busy} onChange={(event) => set('legStart', Number(event.target.value))} /></label>}
+        {legPreviewSkipped && <p className="wink-shape-warning" role="status">{t('winkLegsSkipped')}</p>}
+        <p className="wink-small-note">{t('winkShapeNote')}</p>
+      </section>}
+      </div>
       <div className="wink-action">
         <p>{t('winkLiveHelp')}</p>
         {settings.squeeze < 1 && !subject && <small role="status">{t('winkPickFirst')}</small>}

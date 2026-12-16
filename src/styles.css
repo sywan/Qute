@@ -231,3 +231,16 @@ details.advanced-panel summary{display:flex;align-items:center;gap:10px}
   .studio.has-photo .wink-main .workspace{position:sticky;top:var(--studio-tabs-height,84px);z-index:9;align-self:start}
 }
 @media(max-width:600px){.wink-main .wink-presets{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* Keep the growing set of Wink controls in one compact editing pane. */
+.wink-control-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:4px;background:#f8f1f5;border-radius:12px}
+.wink-control-tabs button{min-width:0;min-height:36px;padding:5px 4px;border:1px solid transparent;border-radius:9px;background:transparent;color:#746775;font-size:12px;font-weight:700;cursor:pointer}
+.wink-control-tabs button:hover{background:#fff9}.wink-control-tabs button.active{background:#fff;border-color:#e8c9d4;color:#a45b79;box-shadow:0 3px 9px #57425312}
+.wink-control-tabs button:focus-visible{outline:2px solid #9b78dc;outline-offset:2px}
+.wink-control-panel{display:grid;min-width:0}.wink-control-panel .wink-card{min-width:0}
+.wink-shape-card .wink-sliders{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:10px;row-gap:3px}
+.wink-shape-card .wink-card-head{margin-bottom:6px}.wink-shape-card .wink-small-note{font-size:11px;line-height:1.45;margin:6px 0 0}
+.wink-shape-warning{font-size:11px;color:#9c536e;background:#fff4f6;border:1px solid #efd2dc;border-radius:8px;padding:5px 7px;margin:7px 0 0}
+.wink-leg-start{max-width:calc(50% - 5px);margin-top:7px}
+@media(max-width:900px){.wink-tools{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:430px){.wink-control-tabs button{font-size:11px}.wink-shape-card .wink-sliders{column-gap:8px}.wink-leg-start{max-width:none}}

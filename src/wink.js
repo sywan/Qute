@@ -3,9 +3,10 @@ import { applyBeautyROI } from './engines/imageOps';
 import { detectFaces } from './engines/onnx';
 import { applyWinkRetouch } from './winkRetouch';
 import { applyWinkTone, contentAwareShrink } from './winkCore';
+import { applyWinkShape, hasShapeEdits } from './winkShape';
 export { defaultWink, winkPresets } from './winkCore';
 
-const hasPortraitEdits = (settings) => ['skin', 'wrinkles', 'eyeLines', 'forehead', 'smileLines', 'spots'].some((key) => (settings[key] || 0) > 0);
+const hasPortraitEdits = (settings) => hasShapeEdits(settings) || ['skin', 'wrinkles', 'eyeLines', 'forehead', 'smileLines', 'spots'].some((key) => (settings[key] || 0) > 0);
 const checkAbort = (signal) => { if (signal?.aborted) throw Object.assign(new Error('Cancelled'), { name: 'AbortError' }); };
 
 // Decode and detect once per photo. Reusing this small image keeps slider previews responsive.
@@ -14,7 +15,7 @@ export async function prepareWinkPreview(photoURL, signal) {
   checkAbort(signal);
   const image = toImageData(photo, 640);
   let faces = [];
-  try { faces = (await detectFaces(image)).filter((face) => face.w >= 30 && face.h >= 30); }
+  try { faces = (await detectFaces(image)).filter((face) => face.w >= 20 && face.h >= 20); }
   catch (error) { console.warn('Qute Wink: preview face detection skipped', error); }
   checkAbort(signal);
   return { image, faces, retouchCache: new Map() };
@@ -23,23 +24,27 @@ export async function prepareWinkPreview(photoURL, signal) {
 export async function renderWinkPreview(prepared, settings, signal) {
   checkAbort(signal);
   let image = prepared.image;
+  let legsSkipped = settings.legs > 0 && (prepared.faces.length !== 1 || prepared.faces[0].h > image.height * .22 || prepared.faces[0].y > image.height * .43);
   if (hasPortraitEdits(settings) && prepared.faces.length) {
-    const key = ['skin', 'wrinkles', 'eyeLines', 'forehead', 'smileLines', 'spots'].map((name) => settings[name] || 0).join(',');
+    const key = ['skin', 'wrinkles', 'eyeLines', 'forehead', 'smileLines', 'spots', 'part', 'hairDensity', 'hairPuff', 'eyes', 'nose', 'chin', 'fullerLips', 'lipTint', 'legs', 'legStart'].map((name) => settings[name] || 0).join(',');
     if (prepared.retouchCache.has(key)) image = prepared.retouchCache.get(key);
     else {
-      image = applyWinkRetouch(image, prepared.faces, settings);
-      if (settings.skin > 0) image = applyBeautyROI(image, prepared.faces, { smooth: Math.min(0.35, settings.skin), brighten: Math.min(0.18, settings.skin * 0.4), lips: 0 });
+      const shaped = applyWinkShape(image, prepared.faces, settings);
+      legsSkipped = shaped.legsSkipped;
+      image = applyWinkRetouch(shaped.image, shaped.faces, settings);
+      if (settings.skin > 0 || settings.lipTint > 0) image = applyBeautyROI(image, shaped.faces, { smooth: Math.min(0.35, settings.skin || 0), brighten: Math.min(0.18, (settings.skin || 0) * 0.4), lips: Math.min(0.35, (settings.lipTint || 0) * 0.35) });
       prepared.retouchCache.set(key, image);
       if (prepared.retouchCache.size > 4) prepared.retouchCache.delete(prepared.retouchCache.keys().next().value);
     }
   }
+  else if (settings.legs > 0) legsSkipped = true;
   checkAbort(signal);
   image = applyWinkTone(image, settings);
   if (settings.squeeze < 0.999 && settings.subject) image = await contentAwareShrink(image, settings.squeeze, settings.subject, { signal });
   checkAbort(signal);
   const blob = await canvasToBlob(imageDataToCanvas(image));
   checkAbort(signal);
-  return { blob, width: image.width, height: image.height };
+  return { blob, width: image.width, height: image.height, legsSkipped };
 }
 
 export async function runWink({ photoURL, settings, signal, onStep = () => {}, onProgress = () => {} }) {
@@ -50,17 +55,20 @@ export async function runWink({ photoURL, settings, signal, onStep = () => {}, o
   let image = toImageData(photo, squeeze ? 720 : 2400);
   check();
   let skinSkipped = false;
+  let legsSkipped = false;
   if (hasPortraitEdits(settings)) {
     onStep('winkPortraitStep');
     try {
-      const faces = (await detectFaces(image)).filter((face) => face.w >= 30 && face.h >= 30);
+      const faces = (await detectFaces(image)).filter((face) => face.w >= 20 && face.h >= 20);
       check();
       if (faces.length) {
-        image = applyWinkRetouch(image, faces, settings);
-        if (settings.skin > 0) image = applyBeautyROI(image, faces, { smooth: Math.min(0.35, settings.skin), brighten: Math.min(0.18, settings.skin * 0.4), lips: 0 });
+        const shaped = applyWinkShape(image, faces, settings);
+        legsSkipped = shaped.legsSkipped;
+        image = applyWinkRetouch(shaped.image, shaped.faces, settings);
+        if (settings.skin > 0 || settings.lipTint > 0) image = applyBeautyROI(image, shaped.faces, { smooth: Math.min(0.35, settings.skin || 0), brighten: Math.min(0.18, (settings.skin || 0) * 0.4), lips: Math.min(0.35, (settings.lipTint || 0) * 0.35) });
       }
-      else skinSkipped = true;
-    } catch (error) { skinSkipped = true; console.warn('Qute Wink: portrait retouch skipped', error); }
+      else { skinSkipped = true; legsSkipped = settings.legs > 0; }
+    } catch (error) { skinSkipped = true; legsSkipped = settings.legs > 0; console.warn('Qute Wink: portrait retouch skipped', error); }
   }
   check();
   onStep('winkToneStep');
@@ -73,5 +81,5 @@ export async function runWink({ photoURL, settings, signal, onStep = () => {}, o
   check();
   onStep('winkExportStep');
   const blob = await canvasToBlob(imageDataToCanvas(image), image.width * image.height > 4.2e6 ? 'image/jpeg' : 'image/png', 0.94);
-  return { blob, width: image.width, height: image.height, skinSkipped };
+  return { blob, width: image.width, height: image.height, skinSkipped, legsSkipped };
 }
