@@ -5,6 +5,7 @@ import { applyWinkRetouch } from './winkRetouch';
 import { applyWinkTone, contentAwareShrink } from './winkCore';
 import { applyWinkShape, hasShapeEdits } from './winkShape';
 import { applyWinkArt } from './winkArt';
+import { applyWinkEffects, hasWinkEffects, needsWinkFaceEffects } from './winkFx';
 export { defaultWink, winkPresets } from './winkCore';
 
 const hasPortraitEdits = (settings) => hasShapeEdits(settings) || ['skin', 'wrinkles', 'eyeLines', 'forehead', 'smileLines', 'spots'].some((key) => (settings[key] || 0) > 0);
@@ -56,9 +57,12 @@ export async function renderWinkPreview(prepared, settings, signal) {
   const art = applyWinkArt(image, settings, faces);
   image = art.image;
   checkAbort(signal);
+  const fx = applyWinkEffects(image, faces, settings);
+  image = fx.image;
+  checkAbort(signal);
   const blob = await canvasToBlob(imageDataToCanvas(image));
   checkAbort(signal);
-  return { blob, width: image.width, height: image.height, legsSkipped, artFallback: art.fallback };
+  return { blob, width: image.width, height: image.height, legsSkipped, artFallback: art.fallback, accessoriesSkipped: fx.accessoriesSkipped };
 }
 
 export async function runWink({ photoURL, settings, signal, onStep = () => {}, onProgress = () => {} }) {
@@ -86,7 +90,7 @@ export async function runWink({ photoURL, settings, signal, onStep = () => {}, o
       else { skinSkipped = true; legsSkipped = settings.legs > 0; }
     } catch (error) { skinSkipped = true; legsSkipped = settings.legs > 0; console.warn('Qute Wink: portrait retouch skipped', error); }
   }
-  else if (settings.artStyle === 'oneLine') {
+  else if (settings.artStyle === 'oneLine' || needsWinkFaceEffects(settings)) {
     try { artFaces = (await detectFaces(image)).filter((face) => face.w >= 20 && face.h >= 20); }
     catch (error) { console.warn('Qute Wink: one-line face detection skipped', error); }
   }
@@ -106,7 +110,11 @@ export async function runWink({ photoURL, settings, signal, onStep = () => {}, o
   const art = applyWinkArt(image, settings, artFaces);
   image = art.image;
   check();
+  if (hasWinkEffects(settings)) onStep('winkFxStep');
+  const fx = applyWinkEffects(image, artFaces, settings);
+  image = fx.image;
+  check();
   onStep('winkExportStep');
   const blob = await canvasToBlob(imageDataToCanvas(image), image.width * image.height > 4.2e6 ? 'image/jpeg' : 'image/png', 0.94);
-  return { blob, width: image.width, height: image.height, skinSkipped, legsSkipped, artFallback: art.fallback };
+  return { blob, width: image.width, height: image.height, skinSkipped, legsSkipped, artFallback: art.fallback, accessoriesSkipped: fx.accessoriesSkipped };
 }

@@ -233,7 +233,7 @@ details.advanced-panel summary{display:flex;align-items:center;gap:10px}
 @media(max-width:600px){.wink-main .wink-presets{grid-template-columns:repeat(3,minmax(0,1fr))}}
 
 /* Keep the growing set of Wink controls in one compact editing pane. */
-.wink-control-tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:4px;background:#f8f1f5;border-radius:12px}
+.wink-control-tabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;padding:4px;background:#f8f1f5;border-radius:12px}
 .wink-control-tabs button{min-width:0;min-height:36px;padding:5px 4px;border:1px solid transparent;border-radius:9px;background:transparent;color:#746775;font-size:12px;font-weight:700;cursor:pointer}
 .wink-control-tabs button:hover{background:#fff9}.wink-control-tabs button.active{background:#fff;border-color:#e8c9d4;color:#a45b79;box-shadow:0 3px 9px #57425312}
 .wink-control-tabs button:focus-visible{outline:2px solid #9b78dc;outline-offset:2px}
@@ -255,3 +255,34 @@ details.advanced-panel summary{display:flex;align-items:center;gap:10px}
 .wink-art-swatch-oneLine{font-size:24px;color:#4a3c40}.wink-art-swatch-graphite{color:#777;background:#f5f4f1}
 .wink-art-swatch-charcoal{color:#292929;background:#e5e1dc}.wink-art-swatch-colored{color:#a5697c;background:linear-gradient(135deg,#f5d3cd,#d2e2df)}.wink-art-swatch-hatch{color:#555;background:#f2efe9}
 .wink-art-sliders{margin-top:10px}.wink-art-card button:focus-visible{outline:2px solid #9b78dc;outline-offset:2px}
+
+.wink-fx-card .wink-card-head{margin-bottom:7px}.wink-fx-card .wink-small-note{font-size:11px;line-height:1.45;margin:7px 0 0}
+.wink-fx-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.wink-fx-choice{display:flex;align-items:center;gap:6px;min-width:0;min-height:40px;padding:4px 6px;border:1px solid #eadfe8;border-radius:9px;background:#fff;color:#625567;text-align:left;cursor:pointer}
+.wink-fx-choice>span{display:grid;place-items:center;flex:none;width:25px;height:25px;border-radius:7px;background:linear-gradient(135deg,#f9ddea,#f0e3fc);color:#ad6f9f;font-size:16px}.wink-fx-choice strong{font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wink-fx-choice:hover,.wink-fx-choice.selected{border-color:#c991ae;background:#fff5fa}.wink-fx-choice.selected>span{background:linear-gradient(135deg,#ef9ab8,#aa8ccf);color:#fff}
+.wink-fx-patterns{display:flex;align-items:center;gap:7px;margin-top:9px;color:#786b75;font-size:11px}.wink-fx-patterns>div{display:flex;gap:4px;flex-wrap:wrap}.wink-fx-patterns button{border:1px solid #e9dfe7;border-radius:7px;background:#fff;padding:4px 7px;color:#786b75;font-size:11px}.wink-fx-patterns button.selected{border-color:#c991ae;background:#fff5fa;color:#985b76}
+.wink-fx-amount{max-width:calc(50% - 5px);margin-top:10px}.wink-fx-card button:focus-visible{outline:2px solid #9b78dc;outline-offset:2px}
+@media(max-width:430px){.wink-fx-choice strong{font-size:10px}.wink-fx-amount{max-width:none}.wink-control-tabs{gap:2px}.wink-control-tabs button{padding:5px 2px}}
+
+/* Desktop comparison width can be adjusted without changing either image. */
+.studio.has-photo .preview-panels.resizable-preview{grid-template-columns:minmax(0,var(--preview-left)) 14px minmax(0,var(--preview-right));gap:0}
+.preview-panels.resizable-preview figure:first-child{padding-right:6px}
+.preview-panels.resizable-preview figure:last-child{padding-left:6px}
+.preview-divider{display:flex;align-items:center;justify-content:center;align-self:stretch;margin-top:17px;min-height:70px;border-radius:9px;background:#eee5ef;color:#8c729a;cursor:col-resize;touch-action:none;user-select:none;font-size:18px;transition:background .15s}
+.preview-divider:hover,.preview-divider:focus-visible{background:#d8c7e2;outline:2px solid #9b78dc;outline-offset:1px}
+
+/* On phones, use the full preview width for the current image. Before a style run, show the source there. */
+@media(max-width:700px){
+  .studio.has-photo .preview-panels.resizable-preview{grid-template-columns:minmax(0,1fr);gap:0}
+  .preview-divider{display:none}
+  .preview-panels.resizable-preview figure:first-child,.preview-panels.resizable-preview figure:last-child{padding:0}
+  .studio.has-photo .preview-panels.mobile-current-only{grid-template-columns:minmax(0,1fr)}
+  .studio.has-photo .preview-panels.mobile-current-only figure:first-child{display:none}
+  .studio.has-photo .preview-panels.mobile-current-only figure:last-child img,.studio.has-photo .preview-panels.mobile-current-only .result-placeholder{height:clamp(180px,31vh,285px)}
+  .studio.has-photo .preview-panels.mobile-source-only{grid-template-columns:minmax(0,1fr)}
+  .studio.has-photo .preview-panels.mobile-source-only figure:last-child{display:none}
+  .studio.has-photo .preview-panels.mobile-source-only figure:first-child img{width:100%;height:clamp(180px,31vh,285px);min-height:0;max-height:none;aspect-ratio:auto;object-fit:contain}
+}
+@media(max-height:550px) and (max-width:700px){
+  .studio.has-photo .preview-panels.mobile-current-only figure:last-child img,.studio.has-photo .preview-panels.mobile-source-only figure:first-child img{height:130px}
+}

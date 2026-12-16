@@ -10,6 +10,7 @@ import StylePanel from './StylePanel';
 import WinkPanel from './WinkPanel';
 import { defaultWink, prepareWinkPreview, renderWinkPreview, runWink } from './wink';
 import { shapeKeys } from './winkShape';
+import { hasWinkEffects } from './winkFx';
 import { emptyHistory, rememberEdit, redoEdit, undoEdit } from './editHistory';
 import { ACCEPT, normalizeImageFile } from './imageDecode';
 import { artworkImage, artworkThumb, artworks } from './artworks';
@@ -70,6 +71,12 @@ function App() {
   const winkPreviewRef = useRef(null);
   const studioRef = useRef(null);
   const modeTabsRef = useRef(null);
+  const previewPanelsRef = useRef(null);
+  const [previewSplit, setPreviewSplit] = useState(50);
+  const updatePreviewSplit = (clientX) => {
+    const rect = previewPanelsRef.current?.getBoundingClientRect();
+    if (rect?.width) setPreviewSplit(Math.max(25, Math.min(75, Math.round((clientX - rect.left) / rect.width * 100))));
+  };
 
   useEffect(() => {
     const tabs = modeTabsRef.current;
@@ -129,7 +136,7 @@ function App() {
         if (!active) { URL.revokeObjectURL(url); return; }
         const previous = winkPreviewRef.current;
         winkPreviewRef.current = url;
-        setWinkPreview({ url, blob: output.blob, photoURL: photo.url, key: JSON.stringify(winkSettings), legsSkipped: output.legsSkipped, artFallback: output.artFallback });
+        setWinkPreview({ url, blob: output.blob, photoURL: photo.url, key: JSON.stringify(winkSettings), legsSkipped: output.legsSkipped, artFallback: output.artFallback, accessoriesSkipped: output.accessoriesSkipped });
         setPreviewStatus('ready');
         if (previous) setTimeout(() => URL.revokeObjectURL(previous), 1000);
       } catch (error) {
@@ -324,7 +331,7 @@ function App() {
       runRef.current = run;
       const startedAt = Date.now();
       const portraitRetouch = [...shapeKeys, 'skin', 'wrinkles', 'eyeLines', 'forehead', 'smileLines', 'spots'].some((key) => (winkSettings[key] || 0) > 0);
-      const steps = ['winkReading', ...(portraitRetouch ? ['winkPortraitStep'] : []), 'winkToneStep', ...(winkSettings.squeeze < 1 ? ['winkSqueezeStep'] : []), ...(winkSettings.artStyle !== 'none' ? ['winkArtStep'] : []), 'winkExportStep'];
+      const steps = ['winkReading', ...(portraitRetouch ? ['winkPortraitStep'] : []), 'winkToneStep', ...(winkSettings.squeeze < 1 ? ['winkSqueezeStep'] : []), ...(winkSettings.artStyle !== 'none' ? ['winkArtStep'] : []), ...(hasWinkEffects(winkSettings) ? ['winkFxStep'] : []), 'winkExportStep'];
       setRunError(null); setPhase('generating'); setStatusKey(''); setNow(startedAt);
       setProgress({ key: steps[0], index: 0, total: steps.length, steps, startedAt, stepAt: startedAt, engineKind: 'browser' });
       try {
@@ -338,7 +345,7 @@ function App() {
         setResult({ url, blob: output.blob });
         setResultMeta({ engine: 'wink', width: output.width, height: output.height });
         setLastRunMs(Date.now() - startedAt);
-        setStatusKey(output.artFallback ? 'doneWinkArtFallback' : output.skinSkipped ? 'doneWinkNoFace' : output.legsSkipped ? 'doneWinkLegsSkipped' : 'doneWink');
+        setStatusKey(output.artFallback ? 'doneWinkArtFallback' : output.accessoriesSkipped ? 'doneWinkFxSkipped' : output.skinSkipped ? 'doneWinkNoFace' : output.legsSkipped ? 'doneWinkLegsSkipped' : 'doneWink');
         return { url, blob: output.blob };
       } catch (error) {
         if (runRef.current !== run) return;
@@ -483,7 +490,7 @@ function App() {
               </div>
               <div className="camera-actions"><button className="button button-light" onClick={stopCamera}>{t('cancel')}</button><button className="button button-primary" onClick={snap}>{t('snap')} ◎</button></div>
             </div>
-              : photo ? <div className="preview-state"><div className="preview-panels"><figure><figcaption>{t('original')}</figcaption><img src={photo.url} alt={t('original')} /></figure><figure><figcaption>{mode === 'wink' ? t('winkLiveResult') : t('result')}{resultMeta && <span className="result-meta"> · {resultMeta.engine === 'wink' ? t('winkName') : engineLabel(t, resultMeta.engine, language)}{resultMeta.faces ? ' · ' + t('facesFound').replace('{n}', resultMeta.faces) : ''}{resultMeta.width ? ' · ' + resultMeta.width + '×' + resultMeta.height : ''}{resultMeta.limited ? ' (' + t('resLimited') + ')' : ''}</span>}</figcaption>{mode === 'wink' ? <><img src={result?.url || winkPreviewImage || photo.url} alt={t('winkLiveResult')} style={!result && !winkPreviewImage ? quickWinkFilter(winkSettings) : undefined} />{!result && <small className="wink-preview-state">{previewStatus === 'error' ? t('winkPreviewUnavailable') : winkPreviewReady ? winkNeedsFace && previewPrepared && !previewPrepared.faces.length ? t('winkPreviewNoFace') : t('winkPreviewReady') : t('winkPreviewing')}</small>}</> : progress ? <div className="result-placeholder result-working"><span className="spinner" aria-hidden="true" />{t(progress.key)}</div> : result ? <img src={result.url} alt={t('result')} /> : <div className="result-placeholder">✦</div>}</figure></div><div className="preview-actions"><button className="button button-light" onClick={() => fileInput.current?.click()} disabled={busy}>{t('changePhoto')}</button><button className="button button-light" onClick={openCamera} disabled={busy || cameraRequesting}>{t('retakePhoto')} ◎</button><button className="button button-primary" onClick={download} disabled={busy || (mode === 'style' && !result) || (mode === 'wink' && winkSettings.squeeze < 1 && !winkSettings.subject)}>{mode === 'wink' ? t('winkDownloadFull') : t('download')} ↓</button><button className="button button-light" onClick={share} disabled={busy || (mode === 'style' ? !result : !result && !winkPreviewReady)}>{mode === 'wink' && !result ? t('winkSharePreview') : t('share')} ↗</button></div></div>
+              : photo ? <div className="preview-state"><div ref={previewPanelsRef} className={"preview-panels resizable-preview" + (mode === "wink" || result || progress ? " mobile-current-only" : " mobile-source-only")} style={{ '--preview-left': `${previewSplit}fr`, '--preview-right': `${100 - previewSplit}fr` }}><figure><figcaption>{t('original')}</figcaption><img src={photo.url} alt={t('original')} /></figure><div className="preview-divider" role="separator" aria-label={t('previewDivider')} aria-orientation="vertical" aria-valuemin="25" aria-valuemax="75" aria-valuenow={previewSplit} tabIndex={0} onPointerDown={(event) => { event.currentTarget.setPointerCapture(event.pointerId); updatePreviewSplit(event.clientX); }} onPointerMove={(event) => { if (event.currentTarget.hasPointerCapture(event.pointerId)) updatePreviewSplit(event.clientX); }} onPointerUp={(event) => event.currentTarget.releasePointerCapture(event.pointerId)} onKeyDown={(event) => { if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') { event.preventDefault(); setPreviewSplit((value) => Math.max(25, Math.min(75, value + (event.key === 'ArrowRight' ? 5 : -5)))); } else if (event.key === 'Home' || event.key === 'End') { event.preventDefault(); setPreviewSplit(event.key === 'Home' ? 25 : 75); } }}><span aria-hidden="true">⋮</span></div><figure><figcaption>{mode === 'wink' ? t('winkLiveResult') : t('result')}{resultMeta && <span className="result-meta"> · {resultMeta.engine === 'wink' ? t('winkName') : engineLabel(t, resultMeta.engine, language)}{resultMeta.faces ? ' · ' + t('facesFound').replace('{n}', resultMeta.faces) : ''}{resultMeta.width ? ' · ' + resultMeta.width + '×' + resultMeta.height : ''}{resultMeta.limited ? ' (' + t('resLimited') + ')' : ''}</span>}</figcaption>{mode === 'wink' ? <><img src={result?.url || winkPreviewImage || photo.url} alt={t('winkLiveResult')} style={!result && !winkPreviewImage ? quickWinkFilter(winkSettings) : undefined} />{!result && <small className="wink-preview-state">{previewStatus === 'error' ? t('winkPreviewUnavailable') : winkPreviewReady ? winkNeedsFace && previewPrepared && !previewPrepared.faces.length ? t('winkPreviewNoFace') : t('winkPreviewReady') : t('winkPreviewing')}</small>}</> : progress ? <div className="result-placeholder result-working"><span className="spinner" aria-hidden="true" />{t(progress.key)}</div> : result ? <img src={result.url} alt={t('result')} /> : <div className="result-placeholder">✦</div>}</figure></div><div className="preview-actions"><button className="button button-light" onClick={() => fileInput.current?.click()} disabled={busy}>{t('changePhoto')}</button><button className="button button-light" onClick={openCamera} disabled={busy || cameraRequesting}>{t('retakePhoto')} ◎</button><button className="button button-primary" onClick={download} disabled={busy || (mode === 'style' && !result) || (mode === 'wink' && winkSettings.squeeze < 1 && !winkSettings.subject)}>{mode === 'wink' ? t('winkDownloadFull') : t('download')} ↓</button><button className="button button-light" onClick={share} disabled={busy || (mode === 'style' ? !result : !result && !winkPreviewReady)}>{mode === 'wink' && !result ? t('winkSharePreview') : t('share')} ↗</button></div></div>
               : <div className="empty-state"><div className="upload-icon">↥</div><h3>{t('uploadTitle')}</h3><p>{t('uploadHelp')}</p><div className="upload-actions"><button className="button button-primary" onClick={() => fileInput.current?.click()}>{t('choosePhoto')} ↗</button><button className="button button-light" onClick={openCamera} disabled={cameraRequesting}>{t('openCamera')} ◎</button></div><p className="drop-hint">{t('dropHint')}</p></div>}
             <input ref={fileInput} type="file" accept={ACCEPT} hidden onChange={(event) => { acceptFile(event.target.files?.[0], 'photo'); event.target.value = ''; }} />
           </div>;
@@ -520,7 +527,7 @@ function App() {
           <span>{mode === 'wink' ? t('winkLiveShort') : t('styleHistoryHelp')}</span>
           <div><button type="button" className="button button-light" onClick={undo} disabled={busy || !(mode === 'wink' ? winkHistory.past.length : styleHistory.past.length)}>{t('undoEdit')} ↶</button><button type="button" className="button button-light" onClick={redo} disabled={busy || !(mode === 'wink' ? winkHistory.future.length : styleHistory.future.length)}>{t('redoEdit')} ↷</button><button type="button" className="button button-light" onClick={resetEdits} disabled={busy}>{t('resetEdits')}</button></div>
         </div>
-          {mode === 'style' ? <StylePanel {...{ t, language, busy, goal, chooseGoal, settings, updateSettings, styles, styleId, chooseReference, reference, referenceInput, referenceDragging, setReferenceDragging, acceptFile, serverURL, setServerURL, connectServer, serverEngines, serverState, generate, photo, result, progressView }} workspace={workspace} /> : <WinkPanel {...{ t, photo, busy, progressView }} settings={winkSettings} setSettings={changeWink} workspace={workspace} legPreviewSkipped={winkPreviewReady && winkPreview?.legsSkipped} artPreviewFallback={winkPreviewReady && winkPreview?.artFallback} />}
+          {mode === 'style' ? <StylePanel {...{ t, language, busy, goal, chooseGoal, settings, updateSettings, styles, styleId, chooseReference, reference, referenceInput, referenceDragging, setReferenceDragging, acceptFile, serverURL, setServerURL, connectServer, serverEngines, serverState, generate, photo, result, progressView }} workspace={workspace} /> : <WinkPanel {...{ t, photo, busy, progressView }} settings={winkSettings} setSettings={changeWink} workspace={workspace} legPreviewSkipped={winkPreviewReady && winkPreview?.legsSkipped} artPreviewFallback={winkPreviewReady && winkPreview?.artFallback} fxPreviewSkipped={winkPreviewReady && winkPreview?.accessoriesSkipped} />}
           <input ref={referenceInput} type="file" accept={ACCEPT} hidden onChange={(event) => { acceptFile(event.target.files?.[0], 'reference'); event.target.value = ''; }} />
       </section>
       <section className="explain">{mode === 'style' ? <><p>{t('artistNotice')}</p><p>{t('modelSource')}</p></> : <p>{t('winkExplain')}</p>}</section>

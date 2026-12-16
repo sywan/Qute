@@ -15,13 +15,15 @@ const shapeControls = [
   ['part', 0, 1], ['hairDensity', 0, 1], ['hairPuff', 0, 1], ['eyes', 0, 1], ['nose', 0, 1],
   ['chin', 0, 1], ['fullerLips', 0, 1], ['lipTint', 0, 1], ['legs', 0, 1]
 ];
+const fxChoices = [['fxSparkles', '✦'], ['fxGlitter', '✧'], ['fxGlasses', '◎'], ['fxMustache', '〰'], ['fxHat', '▰'], ['fxCrown', '♛']];
 const presetIcons = { natural: '☀', cream: '◡', lively: '✿', softglow: '✧', clear: '◌', warmface: '♡', daylight: '◒', sunset: '✳', bluehour: '☾', forest: '♣', coast: '≋', mist: '☁' };
 
-export default function WinkPanel({ t, photo, settings, setSettings, busy, workspace, progressView, legPreviewSkipped, artPreviewFallback }) {
+export default function WinkPanel({ t, photo, settings, setSettings, busy, workspace, progressView, legPreviewSkipped, artPreviewFallback, fxPreviewSkipped }) {
   const [activeTab, setActiveTab] = useState('art');
   const choose = (id) => setSettings((current) => ({ ...current, ...winkPresets[id], preset: id }));
   const set = (key, value) => setSettings((current) => ({ ...current, [key]: value, preset: 'custom' }));
   const setArt = (key, value) => setSettings((current) => ({ ...current, [key]: value }));
+  const toggleFx = (key) => setSettings((current) => ({ ...current, [key]: !current[key], ...(key === 'fxHat' ? { fxCrown: false } : key === 'fxCrown' ? { fxHat: false } : {}) }));
   const subject = settings.subject;
   return <div className="wink-layout">
     <div className="wink-main">{workspace}
@@ -40,9 +42,17 @@ export default function WinkPanel({ t, photo, settings, setSettings, busy, works
     </div>
     <div className="wink-tools">
       <div className="wink-control-tabs" role="group" aria-label={t('winkControls')}>
-        {['art', 'shape', 'tone', 'skin', 'frame'].map((tab) => <button type="button" key={tab} aria-pressed={activeTab === tab} aria-controls="wink-control-panel" className={activeTab === tab ? 'active' : ''} onClick={() => setActiveTab(tab)}>{t('winkTab_' + tab)}</button>)}
+        {['art', 'fx', 'shape', 'tone', 'skin', 'frame'].map((tab) => <button type="button" key={tab} aria-pressed={activeTab === tab} aria-controls="wink-control-panel" className={activeTab === tab ? 'active' : ''} onClick={() => setActiveTab(tab)}>{t('winkTab_' + tab)}</button>)}
       </div>
       <div id="wink-control-panel" className="wink-control-panel" role="region" aria-label={t('winkTab_' + activeTab)}>
+      {activeTab === 'fx' && <section className="wink-card wink-fx-card" aria-labelledby="wink-fx-title">
+        <div className="wink-card-head"><span className="wink-card-icon" aria-hidden="true">✦</span><div><h3 id="wink-fx-title">{t('winkFxTitle')}</h3><p>{t('winkFxIntro')}</p></div></div>
+        <div className="wink-fx-grid">{fxChoices.map(([key, icon]) => <button type="button" key={key} className={'wink-fx-choice' + (settings[key] ? ' selected' : '')} aria-pressed={!!settings[key]} disabled={busy} onClick={() => toggleFx(key)}><span aria-hidden="true">{icon}</span><strong>{t('winkFx_' + key)}</strong></button>)}</div>
+        {settings.fxHat && <div className="wink-fx-patterns"><span>{t('winkFxPattern')}</span><div>{['dots', 'stripes', 'stars'].map((pattern) => <button type="button" key={pattern} aria-pressed={settings.fxHatPattern === pattern} className={settings.fxHatPattern === pattern ? 'selected' : ''} disabled={busy} onClick={() => setArt('fxHatPattern', pattern)}>{t('winkFxPattern_' + pattern)}</button>)}</div></div>}
+        <label className="wink-slider wink-fx-amount"><span>{t('winkFxAmount')} <strong>{Math.round((settings.fxAmount ?? .6) * 100)}%</strong></span><input type="range" min="0.2" max="1" step="0.01" value={settings.fxAmount ?? .6} disabled={busy} onChange={(event) => setArt('fxAmount', Number(event.target.value))} /></label>
+        {fxPreviewSkipped && <p className="wink-shape-warning" role="status">{t('winkFxSkipped')}</p>}
+        <p className="wink-small-note">{t('winkFxNote')}</p>
+      </section>}
       {activeTab === 'art' && <section className="wink-card wink-art-card" aria-labelledby="wink-art-title">
         <div className="wink-card-head"><span className="wink-card-icon" aria-hidden="true">✎</span><div><h3 id="wink-art-title">{t('winkArtTitle')}</h3><p>{t('winkArtIntro')}</p></div></div>
         <button type="button" className={'wink-art-none' + (settings.artStyle === 'none' ? ' selected' : '')} aria-pressed={settings.artStyle === 'none'} disabled={busy} onClick={() => setArt('artStyle', 'none')}>{t('winkArt_none')}</button>
