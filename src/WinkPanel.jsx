@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { winkPresets } from './winkCore';
+import { lineLooks } from './winkArt';
 import WinkSubjectEditor from './WinkSubjectEditor';
 
 const controls = [
@@ -16,10 +17,11 @@ const shapeControls = [
 ];
 const presetIcons = { natural: '☀', cream: '◡', lively: '✿', softglow: '✧', clear: '◌', warmface: '♡', daylight: '◒', sunset: '✳', bluehour: '☾', forest: '♣', coast: '≋', mist: '☁' };
 
-export default function WinkPanel({ t, photo, settings, setSettings, busy, workspace, progressView, legPreviewSkipped }) {
-  const [activeTab, setActiveTab] = useState('shape');
+export default function WinkPanel({ t, photo, settings, setSettings, busy, workspace, progressView, legPreviewSkipped, artPreviewFallback }) {
+  const [activeTab, setActiveTab] = useState('art');
   const choose = (id) => setSettings((current) => ({ ...current, ...winkPresets[id], preset: id }));
   const set = (key, value) => setSettings((current) => ({ ...current, [key]: value, preset: 'custom' }));
+  const setArt = (key, value) => setSettings((current) => ({ ...current, [key]: value }));
   const subject = settings.subject;
   return <div className="wink-layout">
     <div className="wink-main">{workspace}
@@ -38,9 +40,20 @@ export default function WinkPanel({ t, photo, settings, setSettings, busy, works
     </div>
     <div className="wink-tools">
       <div className="wink-control-tabs" role="group" aria-label={t('winkControls')}>
-        {['shape', 'tone', 'skin', 'frame'].map((tab) => <button type="button" key={tab} aria-pressed={activeTab === tab} aria-controls="wink-control-panel" className={activeTab === tab ? 'active' : ''} onClick={() => setActiveTab(tab)}>{t('winkTab_' + tab)}</button>)}
+        {['art', 'shape', 'tone', 'skin', 'frame'].map((tab) => <button type="button" key={tab} aria-pressed={activeTab === tab} aria-controls="wink-control-panel" className={activeTab === tab ? 'active' : ''} onClick={() => setActiveTab(tab)}>{t('winkTab_' + tab)}</button>)}
       </div>
       <div id="wink-control-panel" className="wink-control-panel" role="region" aria-label={t('winkTab_' + activeTab)}>
+      {activeTab === 'art' && <section className="wink-card wink-art-card" aria-labelledby="wink-art-title">
+        <div className="wink-card-head"><span className="wink-card-icon" aria-hidden="true">✎</span><div><h3 id="wink-art-title">{t('winkArtTitle')}</h3><p>{t('winkArtIntro')}</p></div></div>
+        <button type="button" className={'wink-art-none' + (settings.artStyle === 'none' ? ' selected' : '')} aria-pressed={settings.artStyle === 'none'} disabled={busy} onClick={() => setArt('artStyle', 'none')}>{t('winkArt_none')}</button>
+        {['line', 'sketch'].map((group) => <div className="wink-art-group" key={group}>
+          <h4>{t('winkArtGroup_' + group)}</h4>
+          <div className="wink-art-looks">{lineLooks.filter((look) => look.group === group).map((look) => <button type="button" key={look.id} className={'wink-art-look' + (settings.artStyle === look.id ? ' selected' : '')} aria-pressed={settings.artStyle === look.id} disabled={busy} onClick={() => setArt('artStyle', look.id)}><span className={'wink-art-swatch wink-art-swatch-' + look.id} aria-hidden="true">{look.mark}</span><span>{t('winkArt_' + look.id)}</span></button>)}</div>
+        </div>)}
+        {settings.artStyle !== 'none' && <div className="wink-sliders wink-art-sliders">{[['artStrength', 0, 1], ['artDetail', 0, 1], ['artPaper', 0, 1]].filter(([key]) => key !== 'artPaper' || settings.artStyle !== 'neon').map(([key, min, max]) => <label className="wink-slider" key={key}><span>{t('winkControl_' + key)} <strong>{Math.round(settings[key] * 100)}%</strong></span><input type="range" min={min} max={max} step="0.01" value={settings[key]} disabled={busy} onChange={(event) => setArt(key, Number(event.target.value))} /></label>)}</div>}
+        {artPreviewFallback && <p className="wink-shape-warning" role="status">{t('winkArtFallback')}</p>}
+        <p className="wink-small-note">{t('winkArtNote')}</p>
+      </section>}
       {activeTab === 'frame' && <>
       <section className="wink-card wink-squeeze-card" aria-labelledby="wink-squeeze-title">
         <div className="wink-card-head"><span className="wink-card-icon" aria-hidden="true">⌑</span><div><h3 id="wink-squeeze-title">{t('winkSqueeze')}</h3><p>{t('winkSqueezeHelp')}</p></div></div>

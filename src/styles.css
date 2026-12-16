@@ -233,7 +233,7 @@ details.advanced-panel summary{display:flex;align-items:center;gap:10px}
 @media(max-width:600px){.wink-main .wink-presets{grid-template-columns:repeat(3,minmax(0,1fr))}}
 
 /* Keep the growing set of Wink controls in one compact editing pane. */
-.wink-control-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:4px;background:#f8f1f5;border-radius:12px}
+.wink-control-tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:4px;background:#f8f1f5;border-radius:12px}
 .wink-control-tabs button{min-width:0;min-height:36px;padding:5px 4px;border:1px solid transparent;border-radius:9px;background:transparent;color:#746775;font-size:12px;font-weight:700;cursor:pointer}
 .wink-control-tabs button:hover{background:#fff9}.wink-control-tabs button.active{background:#fff;border-color:#e8c9d4;color:#a45b79;box-shadow:0 3px 9px #57425312}
 .wink-control-tabs button:focus-visible{outline:2px solid #9b78dc;outline-offset:2px}
@@ -244,3 +244,14 @@ details.advanced-panel summary{display:flex;align-items:center;gap:10px}
 .wink-leg-start{max-width:calc(50% - 5px);margin-top:7px}
 @media(max-width:900px){.wink-tools{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:430px){.wink-control-tabs button{font-size:11px}.wink-shape-card .wink-sliders{column-gap:8px}.wink-leg-start{max-width:none}}
+
+.wink-art-card .wink-card-head{margin-bottom:5px}.wink-art-card .wink-small-note{font-size:11px;line-height:1.45;margin:7px 0 0}
+.wink-art-none{width:100%;border:1px solid #e8dfe7;border-radius:8px;background:#fbfafb;color:#746774;text-align:left;padding:6px 9px;font-size:11px;font-weight:700;cursor:pointer}
+.wink-art-group h4{font-size:11px;color:#837582;margin:8px 0 4px}.wink-art-looks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.wink-art-look{display:flex;align-items:center;gap:7px;min-width:0;min-height:40px;padding:3px 6px;border:1px solid #e9e0e7;border-radius:9px;background:#fff;color:#514751;text-align:left;font-size:11px;font-weight:700;cursor:pointer}
+.wink-art-look>span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.wink-art-look:hover,.wink-art-look.selected,.wink-art-none.selected{border-color:#c993ad;background:#fff7fa}
+.wink-art-swatch{display:grid;place-items:center;flex:none;width:32px;height:32px;border:1px solid #ece5e4;border-radius:7px;background:#faf9f7;color:#444;font-size:22px;font-family:serif;font-weight:400}
+.wink-art-swatch-delicate{color:#8b7976;background:#fffaf3}.wink-art-swatch-neon{color:#e8e2ff;background:#181629;border-color:#38344f}
+.wink-art-swatch-oneLine{font-size:24px;color:#4a3c40}.wink-art-swatch-graphite{color:#777;background:#f5f4f1}
+.wink-art-swatch-charcoal{color:#292929;background:#e5e1dc}.wink-art-swatch-colored{color:#a5697c;background:linear-gradient(135deg,#f5d3cd,#d2e2df)}.wink-art-swatch-hatch{color:#555;background:#f2efe9}
+.wink-art-sliders{margin-top:10px}.wink-art-card button:focus-visible{outline:2px solid #9b78dc;outline-offset:2px}

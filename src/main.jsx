@@ -129,7 +129,7 @@ function App() {
         if (!active) { URL.revokeObjectURL(url); return; }
         const previous = winkPreviewRef.current;
         winkPreviewRef.current = url;
-        setWinkPreview({ url, blob: output.blob, photoURL: photo.url, key: JSON.stringify(winkSettings), legsSkipped: output.legsSkipped });
+        setWinkPreview({ url, blob: output.blob, photoURL: photo.url, key: JSON.stringify(winkSettings), legsSkipped: output.legsSkipped, artFallback: output.artFallback });
         setPreviewStatus('ready');
         if (previous) setTimeout(() => URL.revokeObjectURL(previous), 1000);
       } catch (error) {
@@ -324,7 +324,7 @@ function App() {
       runRef.current = run;
       const startedAt = Date.now();
       const portraitRetouch = [...shapeKeys, 'skin', 'wrinkles', 'eyeLines', 'forehead', 'smileLines', 'spots'].some((key) => (winkSettings[key] || 0) > 0);
-      const steps = ['winkReading', ...(portraitRetouch ? ['winkPortraitStep'] : []), 'winkToneStep', ...(winkSettings.squeeze < 1 ? ['winkSqueezeStep'] : []), 'winkExportStep'];
+      const steps = ['winkReading', ...(portraitRetouch ? ['winkPortraitStep'] : []), 'winkToneStep', ...(winkSettings.squeeze < 1 ? ['winkSqueezeStep'] : []), ...(winkSettings.artStyle !== 'none' ? ['winkArtStep'] : []), 'winkExportStep'];
       setRunError(null); setPhase('generating'); setStatusKey(''); setNow(startedAt);
       setProgress({ key: steps[0], index: 0, total: steps.length, steps, startedAt, stepAt: startedAt, engineKind: 'browser' });
       try {
@@ -338,7 +338,7 @@ function App() {
         setResult({ url, blob: output.blob });
         setResultMeta({ engine: 'wink', width: output.width, height: output.height });
         setLastRunMs(Date.now() - startedAt);
-        setStatusKey(output.skinSkipped ? 'doneWinkNoFace' : output.legsSkipped ? 'doneWinkLegsSkipped' : 'doneWink');
+        setStatusKey(output.artFallback ? 'doneWinkArtFallback' : output.skinSkipped ? 'doneWinkNoFace' : output.legsSkipped ? 'doneWinkLegsSkipped' : 'doneWink');
         return { url, blob: output.blob };
       } catch (error) {
         if (runRef.current !== run) return;
@@ -520,7 +520,7 @@ function App() {
           <span>{mode === 'wink' ? t('winkLiveShort') : t('styleHistoryHelp')}</span>
           <div><button type="button" className="button button-light" onClick={undo} disabled={busy || !(mode === 'wink' ? winkHistory.past.length : styleHistory.past.length)}>{t('undoEdit')} ↶</button><button type="button" className="button button-light" onClick={redo} disabled={busy || !(mode === 'wink' ? winkHistory.future.length : styleHistory.future.length)}>{t('redoEdit')} ↷</button><button type="button" className="button button-light" onClick={resetEdits} disabled={busy}>{t('resetEdits')}</button></div>
         </div>
-          {mode === 'style' ? <StylePanel {...{ t, language, busy, goal, chooseGoal, settings, updateSettings, styles, styleId, chooseReference, reference, referenceInput, referenceDragging, setReferenceDragging, acceptFile, serverURL, setServerURL, connectServer, serverEngines, serverState, generate, photo, result, progressView }} workspace={workspace} /> : <WinkPanel {...{ t, photo, busy, progressView }} settings={winkSettings} setSettings={changeWink} workspace={workspace} legPreviewSkipped={winkPreviewReady && winkPreview?.legsSkipped} />}
+          {mode === 'style' ? <StylePanel {...{ t, language, busy, goal, chooseGoal, settings, updateSettings, styles, styleId, chooseReference, reference, referenceInput, referenceDragging, setReferenceDragging, acceptFile, serverURL, setServerURL, connectServer, serverEngines, serverState, generate, photo, result, progressView }} workspace={workspace} /> : <WinkPanel {...{ t, photo, busy, progressView }} settings={winkSettings} setSettings={changeWink} workspace={workspace} legPreviewSkipped={winkPreviewReady && winkPreview?.legsSkipped} artPreviewFallback={winkPreviewReady && winkPreview?.artFallback} />}
           <input ref={referenceInput} type="file" accept={ACCEPT} hidden onChange={(event) => { acceptFile(event.target.files?.[0], 'reference'); event.target.value = ''; }} />
       </section>
       <section className="explain">{mode === 'style' ? <><p>{t('artistNotice')}</p><p>{t('modelSource')}</p></> : <p>{t('winkExplain')}</p>}</section>
