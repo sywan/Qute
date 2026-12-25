@@ -92,7 +92,7 @@ function App() {
 
   useEffect(() => {
     document.documentElement.lang = language === 'zh-TW' ? 'zh-Hant' : 'en';
-    document.title = language === 'zh-TW' ? 'Qute · 畫風轉換與俏俏修' : 'Qute · Photo styles and natural edits';
+    document.title = language === 'zh-TW' ? 'Qute · 映趣 | 畫風轉換與俏俏修' : 'Qute · 映趣 | Photo styles and natural edits';
     localStorage.setItem('qute-language', language);
   }, [language]);
   useEffect(() => {
@@ -496,7 +496,7 @@ function App() {
           </div>;
   return <>
     <header className="topbar">
-      <div className="brand-wrap"><a className="brand" href="./"><span className="brand-mark">Q</span><span>qute<span className="brand-dot">.</span></span></a><a className="version-badge" href="https://github.com/sywan/Qute/commits/main" target="_blank" rel="noreferrer" title={t('versionTitle')}>v{APP_VERSION}</a></div>
+      <div className="brand-wrap"><a className="brand" href="./"><span className="brand-mark">Q</span><span>Qute <span className="brand-name-zh">· 映趣</span></span></a><a className="version-badge" href="https://github.com/sywan/Qute/commits/main" target="_blank" rel="noreferrer" title={t('versionTitle')}>v{APP_VERSION}</a></div>
       <div className="header-right">
         <span className="top-note"><span className="privacy-dot" />{t(serverMode ? 'privacyServer' : 'privacy')}</span>
         <div className="language-switch" role="group" aria-label="Language">
