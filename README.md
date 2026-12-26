@@ -1,4 +1,4 @@
-# Qute · 映趣 v0.4.9
+# Qute · 映趣 v0.5.0
 
 免登入的 React 照片畫風轉換與自然修圖 App。介面提供**繁體中文與英文**切換，預設繁體中文。瀏覽器模式在訪客裝置上處理照片，不使用 Qute 影像伺服器或雲端 AI 額度；選用自架伺服器畫風時，照片會傳至使用者填入的伺服器網址。v0.3 起改為多演算法框架：訪客選擇「貼近原圖／更可愛／Q 版／強烈風格」，Qute 自動挑演算法與參數；另可連線自己部署的 Python 伺服器，使用 DCT-Net、VToonify、InstantID、WarpGAN。
 
@@ -15,6 +15,8 @@
 Large cloud AI image models can redraw a photo beautifully. Qute deliberately does something narrower: it applies a chosen style to your photo with small open-source models running on your own device. Results are often less polished, with browser-local processing by default, no account or AI quota, the original composition is kept, every step is visible and repeatable, each algorithm is a published method, and a self-hosted server adds stronger models when needed. When you want a completely re-imagined picture and are comfortable uploading the photo, a cloud image generator will usually look better.
 
 網站上的「為什麼用 Qute？」段落（頁首連結）含完整說明與比較表。
+
+v0.5.0 將「Qute · 映趣」與版本資訊同步至 Mac 專案及 GitHub 網頁版；照片處理功能沿用 v0.4.9。
 
 ## 俏俏修 · Qute Wink（v0.4.9）
 
